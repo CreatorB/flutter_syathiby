@@ -13,10 +13,11 @@ import 'kantin_widgets.dart';
 import 'hutang_tab.dart';
 import 'kasir_tab.dart';
 import 'produk_tab.dart';
+import 'stok_rekonsiliasi_screen.dart';
 import 'titipan_tab.dart';
 
 /// Modul Kantin di aplikasi: Kasir (pilih barang -> tap kartu -> konfirmasi),
-/// Produk, Titipan, Katalog, Riwayat. Hak akses diputuskan server.
+/// Produk, Titipan, Katalog, Riwayat, Stok. Hak akses diputuskan server.
 class KantinScreen extends HookConsumerWidget {
   /// Tab yang dibuka pertama (0 = Kasir, 2 = Titipan, dst).
   ///
@@ -32,7 +33,7 @@ class KantinScreen extends HookConsumerWidget {
     // Hanya tim keuangan yang punya tombol verifikasi top-up.
     final bolehVerifikasi = ref.watch(kantinTopupBolehProvider).valueOrNull ?? false;
     return DefaultTabController(
-      length: 6,
+      length: 7,
       initialIndex: tabAwal,
       child: Scaffold(
         appBar: AppBar(
@@ -50,7 +51,7 @@ class KantinScreen extends HookConsumerWidget {
           bottom: const TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            tabs: [Tab(text: 'Kasir'), Tab(text: 'Produk'), Tab(text: 'Titipan'), Tab(text: 'Hutang'), Tab(text: 'Katalog'), Tab(text: 'Riwayat')],
+            tabs: [Tab(text: 'Kasir'), Tab(text: 'Produk'), Tab(text: 'Titipan'), Tab(text: 'Hutang'), Tab(text: 'Katalog'), Tab(text: 'Riwayat'), Tab(text: 'Stok')],
           ),
         ),
         // Isi tab menempel langsung di bawah deretan tab -- tidak ada pita
@@ -64,6 +65,7 @@ class KantinScreen extends HookConsumerWidget {
             HutangTab(keySesi: key),
             _KatalogTab(keySesi: key),
             _RiwayatTab(keySesi: key),
+            StokRekonsiliasiBody(keySesi: key),
           ],
         ),
       ),
