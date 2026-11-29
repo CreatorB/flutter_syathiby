@@ -21,6 +21,8 @@ class KantinProduk {
     this.idPenitip = 0,
     this.namaPenitip = '',
     this.hargaSetor = 0,
+    this.sumber = 'katalog',
+    this.stokTerkendali = true,
   });
 
   final int idKategori;
@@ -28,7 +30,17 @@ class KantinProduk {
   final int idPenitip;
   final String namaPenitip;
   final int hargaSetor;
+
+  /// 'katalog' = dibuat lewat pengelolaan produk; 'manual' = dibuat dari
+  /// input kasir sehingga stoknya dihitung manual oleh admin.
+  final String sumber;
+
+  /// true = stok sistem dipakai untuk mengecek ketersediaan; false = stok
+  /// dihitung manual oleh admin, jadi penjualan tidak boleh dibatasi stok.
+  final bool stokTerkendali;
+
   bool get titipan => jenis == 'titipan';
+  bool get dariKatalog => sumber != 'manual';
 
   final int id;
   final String kode;
@@ -57,6 +69,8 @@ class KantinProduk {
         idPenitip: _int(j['id_penitip']),
         namaPenitip: _str(j['nama_penitip']),
         hargaSetor: _int(j['harga_setor']),
+        sumber: _str(j['sumber']) == 'manual' ? 'manual' : 'katalog',
+        stokTerkendali: j['stok_terkendali'] == null ? true : _int(j['stok_terkendali']) == 1,
       );
 }
 
@@ -247,14 +261,52 @@ class KantinNota {
 
 class BarisKeranjang {
   const BarisKeranjang(this.produk, this.jumlah);
+
+  /// Baris untuk barang yang belum ada di katalog: kasir mengetik nama dan
+  /// harga. Produknya dibuat server saat transaksi disimpan.
+  BarisKeranjang.manual({
+    required String nama,
+    required int harga,
+    required this.jumlah,
+    String jenis = 'milik',
+    int idPenitip = 0,
+    String namaPenitip = '',
+    int hargaSetor = 0,
+  }) : produk = KantinProduk(
+          id: 0,
+          kode: '',
+          nama: nama,
+          kategori: '',
+          harga: harga,
+          stok: 0,
+          minimalStok: 0,
+          satuan: 'pcs',
+          aktif: true,
+          jenis: jenis,
+          idPenitip: idPenitip,
+          namaPenitip: namaPenitip,
+          hargaSetor: hargaSetor,
+          sumber: 'manual',
+          stokTerkendali: false,
+        );
+
   final KantinProduk produk;
   final int jumlah;
 
+  bool get manual => produk.id == 0;
+
   int get subtotal => produk.harga * jumlah;
+
+  static String kunciManual(String nama, int harga, String jenis) =>
+      'm|${nama.trim().toLowerCase()}|$harga|$jenis';
+
+  /// Kunci baris: id produk untuk katalog, nama+harga+jenis untuk manual.
+  String get kunci => manual ? kunciManual(produk.nama, produk.harga, produk.jenis) : 'p|${produk.id}';
 }
 
 /// Keranjang kasir. Tidak boleh melebihi stok yang ditampilkan server;
-/// keputusan akhir stok tetap di server saat `simpan`.
+/// keputusan akhir stok tetap di server saat `simpan`. Barang input manual
+/// belum punya hitungan stok, jadi jumlahnya tidak dibatasi.
 class Keranjang {
   const Keranjang([this.baris = const []]);
   final List<BarisKeranjang> baris;
@@ -263,13 +315,14 @@ class Keranjang {
   bool get kosong => baris.isEmpty;
 
   int jumlahDari(int idProduk) {
+    if (idProduk <= 0) return 0;
     for (final b in baris) {
       if (b.produk.id == idProduk) return b.jumlah;
     }
     return 0;
   }
 
-  bool bisaTambah(KantinProduk p) => jumlahDari(p.id) < p.stok;
+  bool bisaTambah(KantinProduk p) => p.stokTerkendali ? jumlahDari(p.id) < p.stok : true;
 
   Keranjang tambah(KantinProduk p) {
     if (!bisaTambah(p)) return this;
@@ -279,19 +332,69 @@ class Keranjang {
         : [...baris, BarisKeranjang(p, 1)]);
   }
 
-  Keranjang kurang(KantinProduk p) => Keranjang([
+  Keranjang kurang(KantinProduk p) {
+    if (p.id <= 0) return this;
+    return Keranjang([
+      for (final b in baris)
+        if (b.produk.id != p.id)
+          b
+        else if (b.jumlah > 1)
+          BarisKeranjang(b.produk, b.jumlah - 1),
+    ]);
+  }
+
+  Keranjang hapus(int idProduk) {
+    if (idProduk <= 0) return this;
+    return Keranjang([for (final b in baris) if (b.produk.id != idProduk) b]);
+  }
+
+  /// Tambah barang input manual. Baris dengan nama, harga, dan jenis yang sama
+  /// digabung quantity-nya.
+  Keranjang tambahManual(BarisKeranjang baru) {
+    final kunci = baru.kunci;
+    var ada = false;
+    for (final b in baris) {
+      if (b.kunci == kunci) {
+        ada = true;
+        break;
+      }
+    }
+    if (!ada) return Keranjang([...baris, baru]);
+    return Keranjang([
+      for (final b in baris) b.kunci == kunci ? BarisKeranjang(b.produk, b.jumlah + baru.jumlah) : b,
+    ]);
+  }
+
+  /// Kurangi satu unit barang input manual; baris hilang bila jumlahnya 1.
+  Keranjang kurangManual(String nama, int harga, String jenis) {
+    final kunci = BarisKeranjang.kunciManual(nama, harga, jenis);
+    return Keranjang([
+      for (final b in baris)
+        if (b.kunci != kunci)
+          b
+        else if (b.jumlah > 1)
+          BarisKeranjang(b.produk, b.jumlah - 1),
+    ]);
+  }
+
+  /// Format yang diminta server: `[{"id":<id_produk>,"jumlah":n}]` untuk
+  /// produk katalog, dan `{"id":0,"nama":...,"harga":...}` untuk barang manual.
+  List<Map<String, dynamic>> get itemsServer => [
         for (final b in baris)
-          if (b.produk.id != p.id)
-            b
-          else if (b.jumlah > 1)
-            BarisKeranjang(b.produk, b.jumlah - 1),
-      ]);
-
-  Keranjang hapus(int idProduk) => Keranjang([for (final b in baris) if (b.produk.id != idProduk) b]);
-
-  /// Format yang diminta server: `[{"id":<id_produk>,"jumlah":n}]`.
-  List<Map<String, int>> get itemsServer =>
-      [for (final b in baris) {'id': b.produk.id, 'jumlah': b.jumlah}];
+          if (b.manual)
+            {
+              'id': 0,
+              'nama': b.produk.nama,
+              'harga': b.produk.harga,
+              'jumlah': b.jumlah,
+              'jenis': b.produk.jenis,
+              'id_penitip': b.produk.idPenitip,
+              'nama_penitip': b.produk.namaPenitip,
+              'harga_setor': b.produk.hargaSetor,
+            }
+          else
+            {'id': b.produk.id, 'jumlah': b.jumlah},
+      ];
 }
 
 /// Token idempotensi: 32 karakter [A-Za-z0-9]. Dibuat SEKALI per upaya

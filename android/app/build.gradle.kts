@@ -1,7 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -49,10 +56,10 @@ android {
         }
 
         create("release") {
-            storeFile = file("../../keystore/creatorbe-bundle.jks")
-            storePassword = "bismillah"
-            keyAlias = "creatorbe"
-            keyPassword = "bismillah"
+            storeFile = file(keystoreProperties.getProperty("storeFile") ?: "../../keystore/creatorbe-bundle.jks")
+            storePassword = keystoreProperties.getProperty("storePassword")
+            keyAlias = keystoreProperties.getProperty("keyAlias") ?: "creatorbe"
+            keyPassword = keystoreProperties.getProperty("keyPassword")
         }
     }
 

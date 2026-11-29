@@ -62,6 +62,16 @@ final kantinPenitipProvider = FutureProvider.autoDispose.family<List<KantinPenit
   return KantinPenitip.daftarDari(_data(res.data));
 });
 
+/// Cari penitip untuk autocomplete di form input manual. Dipanggil langsung
+/// (bukan provider) karena pemanggilnya butuh hasil saat pengguna mengetik.
+Future<List<KantinPenitip>> kantinCariPenitip(WidgetRef ref, String key, String cari) async {
+  final res = await ref.read(dioProvider).get<dynamic>(
+    'kantin/penitip.php',
+    queryParameters: {'key': key, 'act': 'cari', 'cari': cari, 'batas': 20},
+  );
+  return KantinPenitip.daftarDari(_data(res.data));
+}
+
 /// Daftar pengajuan pencairan hasil titipan. [status]: menunggu|disetujui|ditolak|semua.
 final kantinPencairanProvider =
     FutureProvider.autoDispose.family<DaftarPencairan, ({String key, int idPenitip, String status})>((ref, p) async {

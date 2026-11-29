@@ -108,7 +108,7 @@ fvm flutter build apk --debug --flavor local --dart-define=FLAVOR=local
 1. Chrome: Menu → More tools → Developer tools (F12)
 2. Console tab → See logs
 3. Network tab → Monitor API calls
-4. Or: chrome://inspect/#devices →检查 Flutter app
+4. Or: chrome://inspect/#devices → periksa Flutter app
 ```
 
 ---

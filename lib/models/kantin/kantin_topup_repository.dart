@@ -55,23 +55,35 @@ final kantinTopupProvider =
 );
 
 /// Setujui satu pengajuan top-up saldo.
+///
+/// `catatanAdmin` opsional: catatan tim keuangan yang tersimpan di
+/// pengajuan (tidak pernah dikirim ke aplikasi wali).
 Future<void> kantinTopupSetuju(
   WidgetRef ref, {
   required String key,
   required int id,
+  String catatanAdmin = '',
 }) async {
   await ref.read(dioProvider).get<dynamic>(
     'kantin/topup.php',
-    queryParameters: {'key': key, 'act': 'setuju', 'id': '$id'},
+    queryParameters: {
+      'key': key,
+      'act': 'setuju',
+      'id': '$id',
+      'catatan_admin': catatanAdmin,
+    },
   );
 }
 
 /// Tolak satu pengajuan top-up saldo (alasan wajib).
+///
+/// `catatanAdmin` opsional, diisi bareng penolakan.
 Future<void> kantinTopupTolak(
   WidgetRef ref, {
   required String key,
   required int id,
   required String alasan,
+  String catatanAdmin = '',
 }) async {
   await ref.read(dioProvider).get<dynamic>(
     'kantin/topup.php',
@@ -80,8 +92,69 @@ Future<void> kantinTopupTolak(
       'act': 'tolak',
       'id': '$id',
       'alasan': alasan,
+      'catatan_admin': catatanAdmin,
     },
   );
+}
+
+/// Ubah (atau kosongkan) catatan admin pada pengajuan yang sudah diproses.
+///
+/// Server mencatat perubahannya di log aktivitas.
+Future<void> kantinTopupCatatan(
+  WidgetRef ref, {
+  required String key,
+  required int id,
+  required String catatanAdmin,
+}) async {
+  await ref.read(dioProvider).get<dynamic>(
+    'kantin/topup.php',
+    queryParameters: {
+      'key': key,
+      'act': 'catatan',
+      'id': '$id',
+      'catatan_admin': catatanAdmin,
+    },
+  );
+}
+
+/// Setujui banyak pengajuan sekali jalan.
+Future<TopupBulkHasil> kantinTopupBulkSetuju(
+  WidgetRef ref, {
+  required String key,
+  required List<int> ids,
+  String catatanAdmin = '',
+}) async {
+  final res = await ref.read(dioProvider).get<dynamic>(
+    'kantin/topup.php',
+    queryParameters: {
+      'key': key,
+      'act': 'bulk_setuju',
+      'ids': ids.join(','),
+      'catatan_admin': catatanAdmin,
+    },
+  );
+  return TopupBulkHasil.fromJson(_isi(res.data));
+}
+
+/// Tolak banyak pengajuan sekali jalan (alasan wajib).
+Future<TopupBulkHasil> kantinTopupBulkTolak(
+  WidgetRef ref, {
+  required String key,
+  required List<int> ids,
+  required String alasan,
+  String catatanAdmin = '',
+}) async {
+  final res = await ref.read(dioProvider).get<dynamic>(
+    'kantin/topup.php',
+    queryParameters: {
+      'key': key,
+      'act': 'bulk_tolak',
+      'ids': ids.join(','),
+      'alasan': alasan,
+      'catatan_admin': catatanAdmin,
+    },
+  );
+  return TopupBulkHasil.fromJson(_isi(res.data));
 }
 
 /// Alamat bukti transfer (bukti_tf). Berkasnya ada di luar docroot, jadi
