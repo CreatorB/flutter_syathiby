@@ -177,6 +177,21 @@ class ProdukManuelSheet extends HookConsumerWidget {
   }
 }
 
+/// Saran penitip yang cocok dengan teks yang diketik kasir.
+///
+/// Teks kosong tidak menghasilkan saran (kasir yang mengetik nama baru tetap
+/// boleh), pencocokan tidak membedakan huruf besar-kecil, dan Jumlah saran
+/// dibatasi supaya daftar tidak menutupi form.
+List<KantinPenitip> penitipSaran(
+  List<KantinPenitip> semua,
+  String teks, {
+  int maks = 5,
+}) {
+  final q = teks.trim().toLowerCase();
+  if (q.isEmpty) return const [];
+  return semua.where((s) => s.nama.toLowerCase().contains(q)).take(maks).toList();
+}
+
 /// Kolom nama penitip: memberi saran penitip yang sudah ada, tapi nama baru
 /// tetap boleh diketik bebas.
 class _FieldPenitip extends StatefulWidget {
@@ -190,6 +205,7 @@ class _FieldPenitip extends StatefulWidget {
 }
 
 class _FieldPenitipState extends State<_FieldPenitip> {
+  final TextEditingController _ctrl = TextEditingController();
   List<KantinPenitip> _sarangan = const [];
   Timer? _timer;
   int _urut = 0;
@@ -199,6 +215,7 @@ class _FieldPenitipState extends State<_FieldPenitip> {
   @override
   void dispose() {
     _timer?.cancel();
+    _ctrl.dispose();
     super.dispose();
   }
 
@@ -241,18 +258,12 @@ class _FieldPenitipState extends State<_FieldPenitip> {
 
   @override
   Widget build(BuildContext context) {
-    return Autocomplete<KantinPenitip>(
-      displayStringForOption: (o) => o.nama,
-      optionsBuilder: (v) {
-        final q = v.text.trim().toLowerCase();
-        if (q.isEmpty) return const Iterable<KantinPenitip>.empty();
-        return _sarangan.where((s) => s.nama.toLowerCase().contains(q));
-      },
-      onSelected: _pilih,
-      fieldViewBuilder: (ctx, ctl, fokus, _) {
-        return TextField(
-          controller: ctl,
-          focusNode: fokus,
+    final saran = penitipSaran(_sarangan, _ctrl.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _ctrl,
           onChanged: _ubah,
           onSubmitted: (v) {
             final cocok = _cocok(v);
@@ -269,33 +280,34 @@ class _FieldPenitipState extends State<_FieldPenitip> {
             border: OutlineInputBorder(),
             isDense: true,
           ),
-        );
-      },
-      optionsViewBuilder: (ctx, onSelected, options) {
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 4,
-            borderRadius: BorderRadius.circular(8),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220, maxWidth: 320),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: options.length,
-                itemBuilder: (ctx, i) {
-                  final o = options.elementAt(i);
-                  return ListTile(
+        ),
+        if (saran.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).dividerColor),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              children: [
+                for (final o in saran)
+                  ListTile(
                     dense: true,
+                    visualDensity: VisualDensity.compact,
+                    leading: const Icon(Icons.person_outline, size: 20),
                     title: Text(o.nama),
                     subtitle: o.kontak.isEmpty ? null : Text(o.kontak),
-                    onTap: () => onSelected(o),
-                  );
-                },
-              ),
+                    onTap: () {
+                      _ctrl.text = o.nama;
+                      _pilih(o);
+                      setState(() => _sarangan = const []);
+                    },
+                  ),
+              ],
             ),
           ),
-        );
-      },
+        ],
+      ],
     );
   }
 }

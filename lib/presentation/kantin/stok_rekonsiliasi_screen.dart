@@ -703,7 +703,8 @@ class _KartuLog extends StatelessWidget {
             ),
             Text('Stok ${log.stokSebelum} -> ${log.stokSesudah}', style: context.bodySmall),
             if (log.alasan.isNotEmpty) Text('Alasan: ${log.alasan}', style: context.bodySmall),
-            if (log.catatan.isNotEmpty) Text('Catatan: ${log.catatan}', style: context.bodySmall),
+            if (log.catatan.isNotEmpty && log.catatan != log.alasan)
+              Text('Catatan: ${log.catatan}', style: context.bodySmall),
             if (log.operator.isNotEmpty || log.createdAt.isNotEmpty)
               Text(
                 [
