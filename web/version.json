@@ -1,8 +1,12 @@
 {
   "version": "1.0.12",
   "buildNumber": "12",
-  "buildDate": "2026-11-22",
+  "buildDate": "2026-11-29",
   "features": [
+    "Halaman Rekonsiliasi Stok baru: rekap berapa unit tiap produk keluar, bandingkan dengan stok fisik di rak, catat stok fisik, dan koreksi barang masuk atau keluar dengan alasan",
+    "Kasir kantin bisa mencari produk langsung dari server dan menginput barang manual (nama + harga) ketika barangnya belum masuk katalog; barang manual otomatis bisa dicari lagi",
+    "Top-up saldo bisa diproses banyak sekaligus: centang beberapa pengajuan lalu Setuju Terpilih, atau unduh template batch, isi kolom Putusan di Excel, lalu unggah kembali",
+    "Verifikasi Top-up Saldo punya catatan admin: catatan bisa diisi saat menyetujui atau menolak, masih bisa diubah setelahnya, dan ikut terbawa di file export",
     "Layar pengajuan di aplikasi staff kini lebih ringkas: kartu penjelasan alur (Diajukan, ACC Atasan, ACC Mudir, dst) tidak lagi ditampilkan supaya tidak makan space; di layar Permohonan Barang/Dana yang tersisa hanya info siapa atasan yang menyetujui",
     "Kotak masuk notifikasi di aplikasi staff kini punya halaman detail: setiap notifikasi bisa dibuka untuk melihat isi lengkapnya dan langsung membuka pengajuan yang terkait",
     "Notifikasi sudah dibaca bisa ditandai satu per satu saat diklik, atau semuanya sekaligus lewat tombol \"Tandai semua terbaca\" di halaman notifikasi",
@@ -19,5 +23,5 @@
     "Tim keuangan sekarang bisa memverifikasi top-up saldo dari aplikasi: daftar pengajuan yang menunggu, bukti transfer, lalu tombol Setujui atau Tolak. Kasir kantin tidak punya menu ini -- tugasnya menjaga aktivitas keseharian di lapangan",
     "Gambar bukti transfer, foto Santri, dan gambar berita di aplikasi kini bisa dibuka layar penuh dan diperbesar: ketuk gambarnya, lalu perbesar dengan cubit dua jari, klik ganda, tombol +/-, atau roda mouse di versi web"
   ],
-  "buildStamp": "20261126-0609"
+  "buildStamp": "20261129-1754"
 }
