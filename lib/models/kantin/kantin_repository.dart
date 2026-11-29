@@ -44,6 +44,16 @@ final kantinRiwayatProvider = FutureProvider.autoDispose.family<KantinRiwayat, (
   return KantinRiwayat.fromJson(_data(res.data));
 });
 
+/// Cari produk katalog di server. Dipakai kasir supaya daftar produk tidak
+/// perlu diunduh seluruhnya.
+final kantinCariProdukProvider = FutureProvider.autoDispose.family<List<KantinProduk>, ({String key, String cari})>((ref, p) async {
+  final res = await ref.watch(dioProvider).get<dynamic>(
+    'kantin/produk.php',
+    queryParameters: {'key': p.key, 'act': 'cari', 'cari': p.cari, 'batas': 50},
+  );
+  return KantinKatalog.fromJson(_data(res.data)).produk;
+});
+
 Future<KantinKartu> kantinCekKartu(WidgetRef ref, String key, String idCard) async {
   final res = await ref.read(dioProvider).get<dynamic>(
     'kantin/transaksi.php',

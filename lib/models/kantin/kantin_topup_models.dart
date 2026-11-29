@@ -30,6 +30,9 @@ class TopupSaldo {
     required this.diprosesOleh,
     required this.diprosesPada,
     required this.alasanTolak,
+    this.catatanAdmin = '',
+    this.catatanAdminOleh = '',
+    this.catatanAdminPada = '',
   });
 
   final int id;
@@ -51,8 +54,13 @@ class TopupSaldo {
   final String diprosesOleh;
   final String diprosesPada;
   final String alasanTolak;
+  final String catatanAdmin;
+  final String catatanAdminOleh;
+  final String catatanAdminPada;
 
   bool get menunggu => status == 'menunggu';
+
+  bool get adaCatatanAdmin => catatanAdmin.trim().isNotEmpty;
 
   factory TopupSaldo.fromJson(Map<String, dynamic> j) => TopupSaldo(
         id: _int(j['id']),
@@ -74,6 +82,9 @@ class TopupSaldo {
         diprosesOleh: _str(j['diproses_oleh']),
         diprosesPada: _str(j['diproses_pada']),
         alasanTolak: _str(j['alasan_tolak']),
+        catatanAdmin: _str(j['catatan_admin']),
+        catatanAdminOleh: _str(j['catatan_admin_oleh']),
+        catatanAdminPada: _str(j['catatan_admin_pada']),
       );
 }
 
@@ -108,4 +119,117 @@ class TopupDaftar {
       ditolak: _int(nf['ditolak']),
     );
   }
+}
+
+/// Hasil pemrosesan massal (`bulk_setuju` / `bulk_tolak`).
+class TopupBulkHasil {
+  const TopupBulkHasil({
+    this.berhasil = 0,
+    this.gagal = 0,
+    this.detail = const <TopupBulkBaris>[],
+    this.unread = 0,
+  });
+
+  final int berhasil;
+  final int gagal;
+  final List<TopupBulkBaris> detail;
+  final int unread;
+
+  List<TopupBulkBaris> get barisGagal =>
+      detail.where((b) => !b.berhasil).toList();
+
+  factory TopupBulkHasil.fromJson(Map<String, dynamic> j) {
+    final list = <TopupBulkBaris>[];
+    final mentah = j['detail'];
+    if (mentah is List) {
+      for (final e in mentah) {
+        if (e is Map) {
+          list.add(TopupBulkBaris.fromJson(Map<String, dynamic>.from(e)));
+        }
+      }
+    }
+    return TopupBulkHasil(
+      berhasil: _int(j['berhasil']),
+      gagal: _int(j['gagal']),
+      detail: list,
+      unread: _int(j['unread']),
+    );
+  }
+}
+
+/// Status satu pengajuan pada proses massal.
+class TopupBulkBaris {
+  const TopupBulkBaris({
+    required this.id,
+    required this.hasil,
+    required this.pesan,
+  });
+
+  final int id;
+  final String hasil;
+  final String pesan;
+
+  bool get berhasil => hasil == 'berhasil';
+
+  factory TopupBulkBaris.fromJson(Map<String, dynamic> j) => TopupBulkBaris(
+        id: _int(j['id']),
+        hasil: _str(j['hasil']),
+        pesan: _str(j['pesan']),
+      );
+}
+
+/// Hasil import berkas (.xlsx / .csv) berisi kolom Putusan.
+class TopupImporHasil {
+  const TopupImporHasil({
+    this.berhasil = 0,
+    this.gagal = 0,
+    this.lewati = 0,
+    this.baris = const <TopupImporBaris>[],
+  });
+
+  final int berhasil;
+  final int gagal;
+  final int lewati;
+  final List<TopupImporBaris> baris;
+
+  List<TopupImporBaris> get barisGagal => baris.where((b) => b.gagal).toList();
+
+  factory TopupImporHasil.fromJson(Map<String, dynamic> j) {
+    final list = <TopupImporBaris>[];
+    final mentah = j['baris'];
+    if (mentah is List) {
+      for (final e in mentah) {
+        if (e is Map) {
+          list.add(TopupImporBaris.fromJson(Map<String, dynamic>.from(e)));
+        }
+      }
+    }
+    return TopupImporHasil(
+      berhasil: _int(j['berhasil']),
+      gagal: _int(j['gagal']),
+      lewati: _int(j['lewati']),
+      baris: list,
+    );
+  }
+}
+
+/// Status satu baris pada hasil import.
+class TopupImporBaris {
+  const TopupImporBaris({
+    required this.kode,
+    required this.hasil,
+    required this.pesan,
+  });
+
+  final String kode;
+  final String hasil;
+  final String pesan;
+
+  bool get gagal => hasil == 'gagal';
+
+  factory TopupImporBaris.fromJson(Map<String, dynamic> j) => TopupImporBaris(
+        kode: _str(j['kode']),
+        hasil: _str(j['hasil']),
+        pesan: _str(j['pesan']),
+      );
 }

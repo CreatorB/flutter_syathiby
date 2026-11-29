@@ -119,3 +119,7 @@ android/gradle_output.txt
 
 # Salinan web/version.json saat build (lihat tool/set_build_stamp.py)
 assets/version.json
+
+work/secrets/*
+!work/secrets/README.md
+!work/secrets/*.example

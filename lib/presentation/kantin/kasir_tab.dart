@@ -10,6 +10,7 @@ import 'package:syathiby/utils/extension/color.dart';
 import 'package:syathiby/utils/extension/typography.dart';
 
 import 'kantin_widgets.dart';
+import 'produk_manuel_sheet.dart';
 
 enum _Langkah { pilih, kartu, preview, nota }
 
@@ -42,8 +43,10 @@ class KasirTab extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final langkah = useState(_Langkah.pilih);
     final kartuCtl = useTextEditingController();
+    final cariCtl = useTextEditingController();
     final fokus = useFocusNode();
     final cari = useState('');
+    final cariEfektif = useDebounced(cari.value.trim(), const Duration(milliseconds: 300)) ?? '';
     final keranjang = useState(const Keranjang());
     final metode = useState('tabungan');
     final preview = useState<KantinPreview?>(null);
@@ -69,6 +72,7 @@ class KasirTab extends HookConsumerWidget {
       nota.value = null;
       kartuCtl.clear();
       cari.value = '';
+      cariCtl.clear();
     }
 
     void kembaliKeBarang() {
@@ -76,6 +80,16 @@ class KasirTab extends HookConsumerWidget {
       preview.value = null;
       token.value = null;
       galat.value = null;
+    }
+
+    Future<void> bukaManual() async {
+      final baris = await showModalBottomSheet<BarisKeranjang>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => ProdukManuelSheet(keySesi: keySesi),
+      );
+      if (!context.mounted || baris == null) return;
+      ubahKeranjang(keranjang.value.tambahManual(baris));
     }
 
     Future<void> pratinjau() async {
@@ -116,6 +130,7 @@ class KasirTab extends HookConsumerWidget {
         ref.invalidate(kantinRiwayatProvider);
         ref.invalidate(kantinKatalogProvider(keySesi));
         ref.invalidate(kantinPenitipProvider(keySesi));
+        ref.invalidate(kantinCariProdukProvider);
       } catch (e) {
         // Token sengaja DIPERTAHANKAN: kalau koneksi putus setelah server
         // memproses, mencoba lagi tidak memotong saldo dua kali.
@@ -159,36 +174,44 @@ class KasirTab extends HookConsumerWidget {
         break;
     }
 
-    final katalog = ref.watch(kantinKatalogProvider(keySesi));
+    final hasilCari = ref.watch(kantinCariProdukProvider((key: keySesi, cari: cariEfektif)));
     final total = keranjang.value.total;
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Cari produk',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-            onChanged: (v) => cari.value = v.trim().toLowerCase(),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: cariCtl,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Cari produk',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (v) => cari.value = v,
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                onPressed: bukaManual,
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Input Manual'),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
+              ),
+            ],
           ),
         ),
         Expanded(
-          child: katalog.when(
+          child: hasilCari.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => KantinPesan(ikon: Icons.lock_outline, teks: kantinPesanError(e)),
-            data: (kat) {
-              final daftar = kat.produk
-                  .where((p) =>
-                      p.aktif &&
-                      p.stok > 0 &&
-                      (cari.value.isEmpty ||
-                          p.nama.toLowerCase().contains(cari.value) ||
-                          p.kode.toLowerCase().contains(cari.value)))
-                  .toList();
+            data: (hasil) {
+              final daftar = hasil.where((p) => p.stokTerkendali ? p.stok > 0 : true).toList();
               if (daftar.isEmpty) {
                 return const KantinPesan(ikon: Icons.inventory_2_outlined, teks: 'Tidak ada produk tersedia.');
               }
@@ -200,11 +223,13 @@ class KasirTab extends HookConsumerWidget {
                   final p = daftar[i];
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
+                    onTap: () => ubahKeranjang(keranjang.value.tambah(p)),
                     title: Text(p.nama),
                     subtitle: Text([
                       rp(p.harga),
-                      'stok ${p.stok} ${p.satuan}',
+                      if (p.stokTerkendali) 'stok ${p.stok} ${p.satuan}' else 'stok bebas',
                       if (p.titipan) 'titipan',
+                      if (!p.dariKatalog) 'input manual',
                     ].join(' · ')),
                     trailing: KantinStepper(
                       jumlah: keranjang.value.jumlahDari(p.id),
@@ -225,17 +250,20 @@ class KasirTab extends HookConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!keranjang.value.kosong)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      keranjang.value.baris.map((b) => '${b.produk.nama} x${b.jumlah}').join(', '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.bodySmall,
+                if (!keranjang.value.kosong) ...[
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 144),
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      children: [
+                        for (final b in keranjang.value.baris)
+                          _BarisCart(baris: b, keranjang: keranjang.value, onUbah: ubahKeranjang),
+                      ],
                     ),
                   ),
-                const SizedBox(height: 6),
+                  const SizedBox(height: 6),
+                ],
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(value: 'tabungan', label: Text('Kartu Santri'), icon: Icon(Icons.credit_card)),
@@ -280,6 +308,93 @@ class KasirTab extends HookConsumerWidget {
   }
 }
 
+class _BarisCart extends StatelessWidget {
+  const _BarisCart({required this.baris, required this.keranjang, required this.onUbah});
+
+  final BarisKeranjang baris;
+  final Keranjang keranjang;
+  final ValueChanged<Keranjang> onUbah;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = baris.produk;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.nama, style: context.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  [
+                    rp(p.harga),
+                    if (baris.manual) 'input manual',
+                    if (p.titipan) 'titipan',
+                  ].join(' · '),
+                  style: context.bodySmall?.copyWith(fontSize: 11, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          Text(rp(baris.subtotal), style: context.bodySmall),
+          KantinStepper(
+            jumlah: baris.jumlah,
+            bisaTambah: baris.manual ? true : keranjang.bisaTambah(p),
+            onTambah: () => onUbah(
+              baris.manual ? keranjang.tambahManual(BarisKeranjang(p, 1)) : keranjang.tambah(p),
+            ),
+            onKurang: () => onUbah(
+              baris.manual ? keranjang.kurangManual(p.nama, p.harga, p.jenis) : keranjang.kurang(p),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarisBelanja extends StatelessWidget {
+  const _BarisBelanja({
+    required this.nama,
+    required this.harga,
+    required this.jumlah,
+    required this.subtotal,
+    this.catatan,
+  });
+
+  final String nama;
+  final int harga;
+  final int jumlah;
+  final int subtotal;
+  final String? catatan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$nama x$jumlah', style: context.bodyMedium),
+                Text(
+                  [rp(harga), if (catatan != null) catatan!].join(' · '),
+                  style: context.bodySmall?.copyWith(color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          Text(rp(subtotal), style: context.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
 class _RingkasanItem extends StatelessWidget {
   const _RingkasanItem({required this.keranjang});
   final Keranjang keranjang;
@@ -288,7 +403,14 @@ class _RingkasanItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        for (final b in keranjang.baris) BarisNilai('${b.produk.nama} x${b.jumlah}', rp(b.subtotal)),
+        for (final b in keranjang.baris)
+          _BarisBelanja(
+            nama: b.produk.nama,
+            harga: b.produk.harga,
+            jumlah: b.jumlah,
+            subtotal: b.subtotal,
+            catatan: b.manual ? 'input manual' : null,
+          ),
         const Divider(),
         BarisNilai('Total', rp(keranjang.total), tebal: true),
       ],
@@ -446,7 +568,8 @@ class _LangkahPreview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final i in preview.items) BarisNilai('${i.nama} x${i.jumlah}', rp(i.subtotal)),
+        for (final i in preview.items)
+          _BarisBelanja(nama: i.nama, harga: i.harga, jumlah: i.jumlah, subtotal: i.subtotal),
         const Divider(),
         BarisNilai('Total belanja', rp(preview.total), tebal: true),
         const SizedBox(height: 8),
