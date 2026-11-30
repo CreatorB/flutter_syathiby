@@ -172,13 +172,6 @@ class StokRekonsiliasiBody extends HookConsumerWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: KantinBanner(teks: pesan.value!),
           ),
-        if (data.valueOrNull?.bolehKoreksi == false)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: KantinBanner(
-              teks: 'Hanya tim keuangan yang boleh mencatat stok fisik dan mengoreksi stok.',
-            ),
-          ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => ref.refresh(kantinStokRekapProvider(param).future),

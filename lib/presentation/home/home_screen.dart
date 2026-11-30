@@ -1100,6 +1100,13 @@ return Scaffold(
                       goToRouteName: AppRoute.kantin.name,
                       queryParameters: {'tab': 'titipan'},
                     ),
+                  if (presenceData?.adminKantin == 1 ||
+                      presenceData?.adminUtama == 1)
+                    MenuGrid(
+                      title: 'Kesehatan Data Kantin',
+                      iconData: Icons.health_and_safety_outlined,
+                      goToRouteName: AppRoute.kesehatanKantin.name,
+                    ),
                 ],
               ),
               buildListMenu(

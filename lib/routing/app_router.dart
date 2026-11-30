@@ -167,6 +167,7 @@ import '../presentation/rekap/add_manual_attendance_screen.dart';
 import '../presentation/rekap/data_presence_screen.dart';
 import '../presentation/report/attendance_report_screen.dart';
 import '../presentation/kantin/kantin_screen.dart';
+import '../presentation/kantin/kesehatan_data_kantin_screen.dart';
 import '../presentation/kantin/stok_rekonsiliasi_screen.dart';
 import '../presentation/kantin/topup_verifikasi_screen.dart';
 import '../presentation/report/student_fasting_screen.dart';
@@ -381,6 +382,7 @@ enum AppRoute {
   kantin,
   topupVerifikasi,
   stokRekonsiliasi,
+  kesehatanKantin,
   scanQr,
   dataPresence,
   attendanceRecapMonth,
@@ -1652,6 +1654,11 @@ GoRouter goRouter(GoRouterRef ref) {
                         path: 'stok-rekonsiliasi',
                         name: AppRoute.stokRekonsiliasi.name,
                         builder: (context, state) => const StokRekonsiliasiScreen(),
+                      ),
+                      GoRoute(
+                        path: 'kesehatan-kantin',
+                        name: AppRoute.kesehatanKantin.name,
+                        builder: (context, state) => const KesehatanDataKantinScreen(),
                       ),
                     ],
                   ),
