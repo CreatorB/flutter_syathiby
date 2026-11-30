@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:syathiby/di/providers.dart';
+import 'package:syathiby/models/kantin/kantin_kesehatan_models.dart';
 import 'package:syathiby/models/kantin/kantin_stok_models.dart';
 
 /// Isi balasan server.
@@ -45,6 +46,16 @@ final kantinStokLogProvider =
     queryParameters: {'key': p.key, 'act': 'log', 'id_produk': p.idProduk},
   );
   return KantinStokLogDaftar.fromJson(_isi(res.data));
+});
+
+/// Kesehatan data kantin: temuan yang tidak cocok atau mencurigakan.
+final kantinStokKesehatanProvider =
+    FutureProvider.autoDispose.family<KantinKesehatan, ({String key, String dari, String sampai})>((ref, p) async {
+  final res = await ref.watch(dioProvider).get<dynamic>(
+    'kantin/stok.php',
+    queryParameters: {'key': p.key, 'act': 'kesehatan', 'dari': p.dari, 'sampai': p.sampai},
+  );
+  return KantinKesehatan.fromJson(_isi(res.data));
 });
 
 /// Catat hitungan stok fisik (opname). Server menyesuaikan stok sistem ke
