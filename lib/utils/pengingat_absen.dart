@@ -146,9 +146,10 @@ class JadwalNotifikasiAbsen {
 
 /// Hitung kapan notifikasi perangkat harus ditembakkan.
 ///
-/// Notifikasi "absen masuk" dijadwalkan 3 menit sebelum jam absen masuk, notifikasi
-/// "absen pulang" 3 menit setelah jam absen pulang. Kalau waktunya hari ini sudah
-/// lewat, dijadwalkan ke hari berikutnya supaya pengingat tetap berjalan.
+/// Notifikasi "absen masuk" dijadwalkan 3 menit setelah jam absen masuk (staff yang
+/// belum absen), notifikasi "absen pulang" 3 menit setelah jam absen pulang. Kalau
+/// waktunya hari ini sudah lewat, dijadwalkan ke hari berikutnya supaya pengingat
+/// tetap berjalan.
 JadwalNotifikasiAbsen hitungJadwalNotifikasiAbsen({
   required String? jamKerja,
   required bool perluAbsenMasuk,
@@ -166,7 +167,7 @@ JadwalNotifikasiAbsen hitungJadwalNotifikasiAbsen({
 
   if (perluAbsenMasuk) {
     jamMasuk = formatJamDariMenit(parse.mulai);
-    masuk = _occurrenceBerikutnya((parse.mulai - jedaMenit) % 1440, sekarang);
+    masuk = _occurrenceBerikutnya((parse.mulai + jedaMenit) % 1440, sekarang);
   }
 
   if (perluAbsenPulang) {

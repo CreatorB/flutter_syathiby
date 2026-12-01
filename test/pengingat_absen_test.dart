@@ -110,14 +110,14 @@ void main() {
   });
 
   group('hitungJadwalNotifikasiAbsen', () {
-    test('notifikasi masuk dijadwalkan 3 menit sebelum jam masuk', () {
+    test('notifikasi masuk dijadwalkan 3 menit setelah jam masuk', () {
       final j = hitungJadwalNotifikasiAbsen(
         jamKerja: '08:00 s/d 16:00',
         perluAbsenMasuk: true,
         perluAbsenPulang: false,
         sekarang: jam(6, 0),
       );
-      expect(j.masuk, DateTime(2026, 12, 1, 7, 57));
+      expect(j.masuk, DateTime(2026, 12, 1, 8, 3));
       expect(j.jamMasuk, '08:00');
       expect(j.pulang, isNull);
     });
@@ -141,7 +141,7 @@ void main() {
         perluAbsenPulang: false,
         sekarang: jam(9, 0),
       );
-      expect(j.masuk, DateTime(2026, 12, 2, 7, 57));
+      expect(j.masuk, DateTime(2026, 12, 2, 8, 3));
     });
 
     test('absen lengkap tidak menjadwalkan apa pun', () {
