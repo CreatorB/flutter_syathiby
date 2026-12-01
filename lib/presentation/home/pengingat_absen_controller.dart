@@ -90,6 +90,8 @@ class PengingatAbsenNotifier extends Notifier<PengingatAbsen?> {
         perluAbsenMasuk: presence.absen == '1',
         perluAbsenPulang: presence.absen == '0' && presence.absenSelesai != '1',
         sekarang: DateTime.now(),
+        jedaMasukMenit: presence.notifikasiMasuk ?? 3,
+        jedaPulangMenit: presence.notifikasiPulang ?? 3,
       );
       if (_jadwalTerakhir?.masuk == jadwal.masuk &&
           _jadwalTerakhir?.pulang == jadwal.pulang) {

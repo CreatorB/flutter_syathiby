@@ -22,6 +22,8 @@ class Store with _$Store {
     String? level,
     String? position,
     String? shift,
+    @JsonKey(name: 'notifikasi_masuk') int? notifikasiMasuk,
+    @JsonKey(name: 'notifikasi_pulang') int? notifikasiPulang,
     dynamic initial,
     dynamic footer,
     String? photo,
