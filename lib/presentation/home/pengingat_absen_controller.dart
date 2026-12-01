@@ -48,9 +48,10 @@ class PengingatAbsenNotifier extends Notifier<PengingatAbsen?> {
   /// Dipakai supaya pengingat tidak muncul berulang-ulang setiap kali
   /// aplikasi dibuka.
   bool sudahDitampilkan(JenisPengingatAbsen jenis) {
+    if (_key.isEmpty) return false;
     final pref = ref.read(sharedPreferencesHelperProvider);
     final hari = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final kunci = 'pengingat_absen_${jenis.name}_$hari';
+    final kunci = 'pengingat_absen_${_key}_${jenis.name}_$hari';
     if (pref.getString(kunci) == '1') return true;
     pref.setString(kunci, '1');
     return false;
