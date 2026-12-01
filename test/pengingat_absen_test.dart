@@ -1,0 +1,111 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:syathiby/utils/pengingat_absen.dart';
+
+void main() {
+  DateTime jam(int h, int m) => DateTime(2026, 12, 1, h, m);
+
+  group('parseJamKerja', () {
+    test('baca "08:00 s/d 16:00"', () {
+      final p = parseJamKerja('08:00 s/d 16:00');
+      expect(p!.mulai, 480);
+      expect(p.selesai, 960);
+    });
+
+    test('shift melewati tengah malam dihitung benar', () {
+      final p = parseJamKerja('22:00 s/d 07:00');
+      expect(p!.mulai, 1320);
+      expect(p.selesai, 1860);
+    });
+
+    test('format tidak dikenal mengembalikan null', () {
+      expect(parseJamKerja(null), isNull);
+      expect(parseJamKerja(''), isNull);
+      expect(parseJamKerja('08:00'), isNull);
+      expect(parseJamKerja('jam s/d malam'), isNull);
+    });
+  });
+
+  group('hitungPengingatAbsen', () {
+    test('pengingat masuk muncul 3 menit sebelum jam masuk', () {
+      final p = hitungPengingatAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: true,
+        perluAbsenPulang: false,
+        sekarang: jam(7, 57),
+      );
+      expect(p, isNotNull);
+      expect(p!.jenis, JenisPengingatAbsen.masuk);
+      expect(p.jam, '08:00');
+      expect(p.pesan, contains('08:00'));
+    });
+
+    test('pengingat masuk hilang di luar jendela', () {
+      final p = hitungPengingatAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: true,
+        perluAbsenPulang: false,
+        sekarang: jam(6, 30),
+      );
+      expect(p, isNull);
+    });
+
+    test('pengingat pulang muncul 3 menit setelah jam pulang', () {
+      final p = hitungPengingatAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: false,
+        perluAbsenPulang: true,
+        sekarang: jam(16, 1),
+      );
+      expect(p, isNotNull);
+      expect(p!.jenis, JenisPengingatAbsen.pulang);
+      expect(p.jam, '16:00');
+    });
+
+    test('pengingat pulang hilang sebelum jam pulang', () {
+      final p = hitungPengingatAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: false,
+        perluAbsenPulang: true,
+        sekarang: jam(15, 50),
+      );
+      expect(p, isNull);
+    });
+
+    test('tidak ada pengingat kalau absen masuk dan pulang sudah lengkap', () {
+      final p = hitungPengingatAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: false,
+        perluAbsenPulang: false,
+        sekarang: jam(7, 57),
+      );
+      expect(p, isNull);
+    });
+
+    test('pengingat tidak muncul kalau jam kerja tidak terbaca', () {
+      final p = hitungPengingatAbsen(
+        jamKerja: null,
+        perluAbsenMasuk: true,
+        perluAbsenPulang: true,
+        sekarang: jam(7, 57),
+      );
+      expect(p, isNull);
+    });
+
+    test('pesan berbeda sebelum dan sesudah jam masuk', () {
+      final sebelum = hitungPengingatAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: true,
+        perluAbsenPulang: false,
+        sekarang: jam(7, 58),
+      );
+      final sesudah = hitungPengingatAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: true,
+        perluAbsenPulang: false,
+        sekarang: jam(8, 1),
+      );
+      expect(sebelum!.pesan, isNot(sesudah!.pesan));
+      expect(sesudah.pesan, contains('sudah dibuka'));
+    });
+  });
+}
