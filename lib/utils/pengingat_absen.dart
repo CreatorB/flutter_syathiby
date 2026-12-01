@@ -155,7 +155,8 @@ JadwalNotifikasiAbsen hitungJadwalNotifikasiAbsen({
   required bool perluAbsenMasuk,
   required bool perluAbsenPulang,
   required DateTime sekarang,
-  int jedaMenit = 3,
+  int jedaMasukMenit = 3,
+  int jedaPulangMenit = 3,
 }) {
   final parse = parseJamKerja(jamKerja);
   if (parse == null) return const JadwalNotifikasiAbsen();
@@ -167,13 +168,16 @@ JadwalNotifikasiAbsen hitungJadwalNotifikasiAbsen({
 
   if (perluAbsenMasuk) {
     jamMasuk = formatJamDariMenit(parse.mulai);
-    masuk = _occurrenceBerikutnya((parse.mulai + jedaMenit) % 1440, sekarang);
+    masuk = _occurrenceBerikutnya(
+      (parse.mulai + jedaMasukMenit) % 1440,
+      sekarang,
+    );
   }
 
   if (perluAbsenPulang) {
     jamPulang = formatJamDariMenit(parse.selesai % 1440);
     pulang = _occurrenceBerikutnya(
-      (parse.selesai % 1440 + jedaMenit) % 1440,
+      (parse.selesai % 1440 + jedaPulangMenit) % 1440,
       sekarang,
     );
   }
