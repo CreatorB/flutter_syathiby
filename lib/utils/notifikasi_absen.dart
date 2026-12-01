@@ -74,7 +74,7 @@ class NotifikasiAbsen {
         plugin,
         idMasuk,
         'Pengingat absen masuk',
-        'Absen masuk dibuka pukul ${jadwal.jamMasuk}. Absen sekarang supaya tidak telat.',
+        'Jam absen masuk pukul ${jadwal.jamMasuk} sudah lewat. Absen sekarang supaya tidak telat.',
         jadwal.masuk!,
         mode,
       );
