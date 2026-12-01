@@ -167,6 +167,30 @@ void main() {
       expect(j.pulang, DateTime(2026, 12, 2, 7, 3));
     });
 
+    test('jeda notifikasi masuk dan pulang dipakai terpisah', () {
+      final j = hitungJadwalNotifikasiAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: true,
+        perluAbsenPulang: true,
+        sekarang: jam(6, 0),
+        jedaMasukMenit: 5,
+        jedaPulangMenit: 7,
+      );
+      expect(j.masuk, DateTime(2026, 12, 1, 8, 5));
+      expect(j.pulang, DateTime(2026, 12, 1, 16, 7));
+    });
+
+    test('jeda nol membuat notifikasi tepat pada jam absen', () {
+      final j = hitungJadwalNotifikasiAbsen(
+        jamKerja: '08:00 s/d 16:00',
+        perluAbsenMasuk: true,
+        perluAbsenPulang: false,
+        sekarang: jam(6, 0),
+        jedaMasukMenit: 0,
+      );
+      expect(j.masuk, DateTime(2026, 12, 1, 8, 0));
+    });
+
     test('jam kerja tidak terbaca tidak menjadwalkan apa pun', () {
       final j = hitungJadwalNotifikasiAbsen(
         jamKerja: null,
