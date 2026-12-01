@@ -15,6 +15,7 @@ import 'package:syathiby/app.dart';
 
 import 'di/providers.dart';
 import 'firebase_options.dart';
+import 'routing/app_router.dart';
 import 'utils/web_bundle_refresh.dart';
 import 'utils/web_splash_utility.dart';
 
@@ -201,7 +202,16 @@ Future<void> _initServices() async {
         InitializationSettings(android: initializationSettingsAndroid);
 
     // Ensure plugin has valid Android context before channel/permission calls.
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+    await flutterLocalNotificationsPlugin.initialize(
+      initializationSettings,
+      onDidReceiveNotificationResponse: (response) {
+        try {
+          globalContainer?.read(goRouterProvider).go('/');
+        } catch (e) {
+          debugPrint('Gagal membuka beranda dari notifikasi: $e');
+        }
+      },
+    );
 
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
         'high_importance_channel',
