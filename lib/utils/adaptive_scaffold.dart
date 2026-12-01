@@ -3,6 +3,7 @@ import 'package:flutter_adaptive_scaffold/flutter_adaptive_scaffold.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:syathiby/l10n/string_hardcoded.dart';
+import 'package:syathiby/presentation/home/pengingat_absen_widgets.dart';
 
 class ScaffoldNestedNavigation extends HookConsumerWidget {
   const ScaffoldNestedNavigation(this.navigationShell, {super.key});
@@ -51,7 +52,12 @@ class ScaffoldNestedNavigation extends HookConsumerWidget {
       ],
       body: (_) => SafeArea(
         bottom: false,
-        child: navigationShell,
+        child: Stack(
+          children: [
+            navigationShell,
+            const IgnorePointer(child: PemantauPengingatAbsen()),
+          ],
+        ),
       ),
       // smallBody: (_) => ListView.builder(
       //   itemCount: children.length,

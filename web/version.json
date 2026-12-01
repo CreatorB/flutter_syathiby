@@ -1,8 +1,9 @@
 {
   "version": "1.0.12",
   "buildNumber": "12",
-  "buildDate": "2026-11-29",
+  "buildDate": "2026-12-01",
   "features": [
+    "Pengingat absen di dalam aplikasi: staff yang belum absen masuk diberi tahu 3 menit sebelum jam masuk, dan yang belum absen pulang diberi tahu 3 menit setelah jam pulang, lengkap dengan tombol Absen langsung di beranda",
     "Kasir kantin sekarang boleh mencatat stok fisik dan mengoreksi barang masuk atau keluar, asal alasannya tercatat di riwayat",
     "Dashboard admin keuangan punya menu Kesehatan Data Kantin: status temuan yang tidak cocok atau mencurigakan, dan tiap temuan bisa langsung dibuka ke log stoknya",
     "Halaman Rekonsiliasi Stok baru: rekap berapa unit tiap produk keluar, bandingkan dengan stok fisik di rak, catat stok fisik, dan koreksi barang masuk atau keluar dengan alasan",
@@ -25,5 +26,5 @@
     "Tim keuangan sekarang bisa memverifikasi top-up saldo dari aplikasi: daftar pengajuan yang menunggu, bukti transfer, lalu tombol Setujui atau Tolak. Kasir kantin tidak punya menu ini -- tugasnya menjaga aktivitas keseharian di lapangan",
     "Gambar bukti transfer, foto Santri, dan gambar berita di aplikasi kini bisa dibuka layar penuh dan diperbesar: ketuk gambarnya, lalu perbesar dengan cubit dua jari, klik ganda, tombol +/-, atau roda mouse di versi web"
   ],
-  "buildStamp": "20261130-0756"
+  "buildStamp": "20261201-0906"
 }

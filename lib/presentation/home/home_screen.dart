@@ -16,6 +16,8 @@ import 'package:syathiby/utils/update_checker.dart';
 import 'package:syathiby/models/slip/absent.dart';
 import 'package:syathiby/models/user/request_logout.dart';
 import 'package:syathiby/presentation/home/fetch_presence_controller.dart';
+import 'package:syathiby/presentation/home/pengingat_absen_controller.dart';
+import 'package:syathiby/presentation/home/pengingat_absen_widgets.dart';
 import 'package:syathiby/presentation/notifikasi/notifikasi_controller.dart';
 import 'package:syathiby/presentation/report/bottomsheet_staff_month_picker.dart';
 import 'package:syathiby/presentation/setting/account_controller.dart';
@@ -110,6 +112,7 @@ class HomeScreen extends HookConsumerWidget {
     final profileData = fetchUserProfile.valueOrNull;
     final presenceData = fetchPresence.valueOrNull;
     final tanpaAbsen = presenceData?.tanpaAbsen == 1;
+    final pengingatAbsen = ref.watch(pengingatAbsenProvider);
 
     final safeUserName = profileData?.fullName?.isNotEmpty == true ? profileData!.fullName! : 'User';
     final safePosition = profileData?.position?.isNotEmpty == true ? profileData!.position! : '-';
@@ -327,8 +330,40 @@ class HomeScreen extends HookConsumerWidget {
                 padding: const EdgeInsets.only(top: 12, bottom: 4),
                 child: buildVersi(),
               )
-            else
-            Card(
+            else ...[
+              if (pengingatAbsen != null)
+                BannerPengingatAbsen(
+                  pengingat: pengingatAbsen,
+                  onTekan: () async {
+                    if (isAttendanceLoading.value) return;
+                    isAttendanceLoading.value = true;
+                    try {
+                      if (isClockIn) {
+                        await _showPresenceIn(context, ref, key);
+                      } else {
+                        await _showPresenceOut(
+                          context,
+                          ref,
+                          key,
+                          '${currentUser?.device}',
+                        );
+                      }
+                      if (!context.mounted) return;
+                      await Future.wait([
+                        ref.refresh(fetchPresenceProvider(key: key).future),
+                        ref.refresh(fetchProfileProvider(key: key).future),
+                      ]).timeout(
+                        const Duration(seconds: 3),
+                        onTimeout: () => <Object?>[],
+                      );
+                    } finally {
+                      if (context.mounted) {
+                        isAttendanceLoading.value = false;
+                      }
+                    }
+                  },
+                ),
+              Card(
               margin: const EdgeInsets.symmetric(
                 vertical: 16,
                 horizontal: 0,
@@ -532,6 +567,7 @@ class HomeScreen extends HookConsumerWidget {
                 ),
               ),
             ),
+            ],
           ],
         ),
       );
