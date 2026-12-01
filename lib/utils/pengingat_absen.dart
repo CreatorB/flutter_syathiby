@@ -119,3 +119,78 @@ PengingatAbsen? hitungPengingatAbsen({
 
   return null;
 }
+
+/// Jadwal notifikasi perangkat untuk pengingat absen.
+class JadwalNotifikasiAbsen {
+  const JadwalNotifikasiAbsen({
+    this.masuk,
+    this.pulang,
+    this.jamMasuk,
+    this.jamPulang,
+  });
+
+  /// Kapan notifikasi "absen masuk" ditembakkan.
+  final DateTime? masuk;
+
+  /// Kapan notifikasi "absen pulang" ditembakkan.
+  final DateTime? pulang;
+
+  /// Jam absen masuk, mis. "08:00".
+  final String? jamMasuk;
+
+  /// Jam absen pulang, mis. "16:00".
+  final String? jamPulang;
+
+  bool get kosong => masuk == null && pulang == null;
+}
+
+/// Hitung kapan notifikasi perangkat harus ditembakkan.
+///
+/// Notifikasi "absen masuk" dijadwalkan 3 menit sebelum jam absen masuk, notifikasi
+/// "absen pulang" 3 menit setelah jam absen pulang. Kalau waktunya hari ini sudah
+/// lewat, dijadwalkan ke hari berikutnya supaya pengingat tetap berjalan.
+JadwalNotifikasiAbsen hitungJadwalNotifikasiAbsen({
+  required String? jamKerja,
+  required bool perluAbsenMasuk,
+  required bool perluAbsenPulang,
+  required DateTime sekarang,
+  int jedaMenit = 3,
+}) {
+  final parse = parseJamKerja(jamKerja);
+  if (parse == null) return const JadwalNotifikasiAbsen();
+
+  DateTime? masuk;
+  DateTime? pulang;
+  String? jamMasuk;
+  String? jamPulang;
+
+  if (perluAbsenMasuk) {
+    jamMasuk = formatJamDariMenit(parse.mulai);
+    masuk = _occurrenceBerikutnya((parse.mulai - jedaMenit) % 1440, sekarang);
+  }
+
+  if (perluAbsenPulang) {
+    jamPulang = formatJamDariMenit(parse.selesai % 1440);
+    pulang = _occurrenceBerikutnya(
+      (parse.selesai % 1440 + jedaMenit) % 1440,
+      sekarang,
+    );
+  }
+
+  return JadwalNotifikasiAbsen(
+    masuk: masuk,
+    pulang: pulang,
+    jamMasuk: jamMasuk,
+    jamPulang: jamPulang,
+  );
+}
+
+DateTime _occurrenceBerikutnya(int menitDariMidnight, DateTime sekarang) {
+  final kandidat = DateTime(
+    sekarang.year,
+    sekarang.month,
+    sekarang.day,
+  ).add(Duration(minutes: menitDariMidnight));
+  if (kandidat.isAfter(sekarang)) return kandidat;
+  return kandidat.add(const Duration(days: 1));
+}
