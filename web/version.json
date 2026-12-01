@@ -3,7 +3,7 @@
   "buildNumber": "12",
   "buildDate": "2026-12-01",
   "features": [
-    "Pengingat absen jadi notifikasi perangkat: staff yang belum absen masuk menerima notifikasi 3 menit sebelum jam masuk, dan yang belum absen pulang menerima notifikasi 3 menit setelah jam pulang. Notifikasi muncul walau aplikasi ditutup dan tidak memakai push, jadi kuota Firebase tidak tersentuh",
+    "Pengingat absen jadi notifikasi perangkat: staff yang belum absen masuk menerima notifikasi 3 menit setelah jam masuk, dan yang belum absen pulang menerima notifikasi 3 menit setelah jam pulang. Notifikasi muncul walau aplikasi ditutup dan tidak memakai push, jadi kuota Firebase tidak tersentuh",
     "Pengingat absen di dalam aplikasi: staff yang belum absen masuk diberi tahu 3 menit sebelum jam masuk, dan yang belum absen pulang diberi tahu 3 menit setelah jam pulang, lengkap dengan tombol Absen langsung di beranda",
     "Kasir kantin sekarang boleh mencatat stok fisik dan mengoreksi barang masuk atau keluar, asal alasannya tercatat di riwayat",
     "Dashboard admin keuangan punya menu Kesehatan Data Kantin: status temuan yang tidak cocok atau mencurigakan, dan tiap temuan bisa langsung dibuka ke log stoknya",
@@ -27,5 +27,5 @@
     "Tim keuangan sekarang bisa memverifikasi top-up saldo dari aplikasi: daftar pengajuan yang menunggu, bukti transfer, lalu tombol Setujui atau Tolak. Kasir kantin tidak punya menu ini -- tugasnya menjaga aktivitas keseharian di lapangan",
     "Gambar bukti transfer, foto Santri, dan gambar berita di aplikasi kini bisa dibuka layar penuh dan diperbesar: ketuk gambarnya, lalu perbesar dengan cubit dua jari, klik ganda, tombol +/-, atau roda mouse di versi web"
   ],
-  "buildStamp": "20261201-0938"
+  "buildStamp": "20261201-1718"
 }
