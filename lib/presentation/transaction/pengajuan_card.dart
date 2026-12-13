@@ -106,23 +106,27 @@ class PengajuanCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress.nilai,
-                  minHeight: 6,
-                  backgroundColor: context.colorSurfaceVariant,
-                  color: progress.ditolak
-                      ? context.colorError
-                      : context.colorPrimary,
+              if (!progress.menunggu) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progress.nilai,
+                    minHeight: 6,
+                    backgroundColor: context.colorSurfaceVariant,
+                    color: progress.ditolak
+                        ? context.colorError
+                        : context.colorPrimary,
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 4),
               Text(
                 progress.ditolak
                     ? 'Ditolak'
-                    : '${progress.ringkas} • ${progress.label}',
+                    : progress.menunggu
+                        ? progress.label
+                        : '${progress.ringkas} • ${progress.label}',
                 style: context.bodySmall,
               ),
             ],

@@ -36,6 +36,7 @@ Map<String, String> _actionLabels(bool alurTim) => <String, String>{
       'finish_user': alurTim
           ? 'Pekerjaan Selesai - Disesahkan (Pemohon)'
           : 'Barang Datang - Selesai (Pemohon)',
+      'set_pending': 'Menunggu (Pending)',
     };
 
 class DetailRequestTransactionScreen extends HookConsumerWidget {
@@ -80,9 +81,12 @@ class DetailRequestTransactionScreen extends HookConsumerWidget {
     final aksi = invoice?.aksi;
     // aksi null = server lama, tampilkan semua aksi seperti sebelumnya.
     final labelAksi = _actionLabels(pakaiAlurTim);
-    final actions = aksi == null
-        ? labelAksi.keys.toList()
-        : aksi.where(labelAksi.containsKey).toList();
+    final statusSekarang = invoice?.status ?? status;
+    final bolehPending = statusAktif(statusSekarang);
+    final actions = (aksi ?? labelAksi.keys.toList())
+        .where(labelAksi.containsKey)
+        .where((a) => a != 'set_pending' || bolehPending)
+        .toList();
     final showActions = !fetchDetailRequest.isLoading && actions.isNotEmpty;
     final atasanNama = invoice?.atasanNama ?? '';
     final timNama = invoice?.tim?.trim() ?? '';
@@ -356,7 +360,7 @@ class DetailRequestTransactionScreen extends HookConsumerWidget {
                           ),
                         ),
                         Text(
-                          labelStatus(invoice?.status ?? status),
+                          labelStatus(statusSekarang),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -365,7 +369,16 @@ class DetailRequestTransactionScreen extends HookConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    _ProgressAlur(jenis: invoice?.jenisKegiatan, status: invoice?.status ?? status),
+                    _ProgressAlur(
+                      jenis: invoice?.jenisKegiatan,
+                      status: statusSekarang,
+                      statusSebelum: invoice?.statusSebelum,
+                    ),
+                    if ((statusSekarang ?? '').trim() == 'pending')
+                      _InfoMenunggu(
+                        alasan: (invoice?.alasanPending ?? '').trim(),
+                        statusSebelum: (invoice?.statusSebelum ?? '').trim(),
+                      ),
                   ],
                 ),
               ),
@@ -675,6 +688,14 @@ class DetailRequestTransactionScreen extends HookConsumerWidget {
             ? 'Pastikan pekerjaan sudah selesai dan memuaskan. Klik OK untuk menyelesaikan permohonan ini.'
             : 'Pastikan barang yang dipesan sudah datang dan diterima. Klik OK untuk mengesahkan pengajuan ini selesai.';
         value = 'finish_user';
+        break;
+      case 'set_pending':
+        message =
+            'Tunda pengajuan ini ke status Menunggu (Pending)? Isi alasan tungguannya, alasan ini wajib dan tersimpan di riwayat.';
+        reason = 'Alasan menunggu (wajib)';
+        value = 'set_pending';
+        isInputDialog = true;
+        required = true;
         break;
       default:
         break;
@@ -996,14 +1017,19 @@ class DetailRequestTransactionScreen extends HookConsumerWidget {
 
 /// Progress bar alur pengajuan (ACC Atasan -> Mudir -> Tim -> Selesai).
 class _ProgressAlur extends StatelessWidget {
-  const _ProgressAlur({required this.jenis, required this.status});
+  const _ProgressAlur({
+    required this.jenis,
+    required this.status,
+    this.statusSebelum,
+  });
 
   final String? jenis;
   final String? status;
+  final String? statusSebelum;
 
   @override
   Widget build(BuildContext context) {
-    final progress = progressAlur(jenis, status);
+    final progress = progressAlur(jenis, status, statusSebelum: statusSebelum);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1024,6 +1050,53 @@ class _ProgressAlur extends StatelessWidget {
           style: context.bodySmall,
         ),
       ],
+    );
+  }
+}
+
+class _InfoMenunggu extends StatelessWidget {
+  const _InfoMenunggu({required this.alasan, required this.statusSebelum});
+
+  final String alasan;
+  final String statusSebelum;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.colorPrimaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Menunggu (Pending)',
+            style: context.bodyMediumBold?.copyWith(
+              color: context.colorOnPrimaryContainer,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            alasan.isEmpty ? 'Alasan belum diisi.' : 'Alasan: $alasan',
+            style: context.bodySmall?.copyWith(
+              color: context.colorOnPrimaryContainer,
+            ),
+          ),
+          if (statusSebelum.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Status sebelum ditunda: ${labelStatus(statusSebelum)}',
+              style: context.bodySmall?.copyWith(
+                color: context.colorOnPrimaryContainer,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
