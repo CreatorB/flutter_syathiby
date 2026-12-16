@@ -61,6 +61,22 @@ String jenisDariMenu(String? jenisMenu) {
 /// Pengajuan perbaikan tidak memakai nominal barang.
 bool jenisTanpaNominal(String? jenis) => isAlurTim(jenis);
 
+const alurStatusAktif = <String>[
+  'pengajuan',
+  'disetujui',
+  'disetujui mudir',
+  'disetujui keuangan',
+  'dicairkan',
+  'diorder',
+  'dikerjakan maintenance',
+  'diklaim selesai',
+];
+
+bool statusAktif(String? status) {
+  final nilai = status?.trim().toLowerCase() ?? '';
+  return alurStatusAktif.contains(nilai);
+}
+
 /// Label ramah status pengajuan. Cerminan `syathiby_alur_label_status()`
 /// di backend `geten/pengadaan/alur_pengajuan.php`.
 String labelStatus(String? status) {
@@ -76,6 +92,7 @@ String labelStatus(String? status) {
     'diselesaikan': 'Selesai',
     'diterima': 'Selesai',
     'ditolak': 'Ditolak',
+    'pending': 'Menunggu (Pending)',
   };
   final s = status?.trim() ?? '';
   if (s.isEmpty) return 'Pengajuan';
@@ -119,6 +136,7 @@ class ProgressAlur {
     required this.label,
     required this.selesai,
     required this.ditolak,
+    this.menunggu = false,
   });
 
   /// Indeks langkah berjalan (0 = belum mulai). -1 bila status di luar alur.
@@ -136,6 +154,8 @@ class ProgressAlur {
   /// Ditolak.
   final bool ditolak;
 
+  final bool menunggu;
+
   /// Rasio progres 0..1 untuk progress bar.
   double get nilai =>
       total <= 0 ? 0 : ((index + 1) / total).clamp(0.0, 1.0).toDouble();
@@ -145,7 +165,11 @@ class ProgressAlur {
 }
 
 /// Hitung posisi status sekarang pada alur jenis pengajuan tersebut.
-ProgressAlur progressAlur(String? jenis, String? status) {
+ProgressAlur progressAlur(
+  String? jenis,
+  String? status, {
+  String? statusSebelum,
+}) {
   final langkah = langkahAlur(jenis);
   final s = status?.trim() ?? '';
   if (s == 'ditolak') {
@@ -157,9 +181,14 @@ ProgressAlur progressAlur(String? jenis, String? status) {
       ditolak: true,
     );
   }
+  final menunggu = s == 'pending';
   // 'diselesaikan' = status akhir versi lama; server sekarang memakai
   // 'diterima' untuk langkah terakhir.
-  final posisi = s == 'diselesaikan' ? 'diterima' : s;
+  var posisi = s == 'diselesaikan' ? 'diterima' : s;
+  if (menunggu) {
+    final sebelum = statusSebelum?.trim() ?? '';
+    posisi = statusAktif(sebelum) ? sebelum : 'pengajuan';
+  }
   final index = langkah.indexWhere((e) => e.status == posisi);
   if (index < 0) {
     return ProgressAlur(
@@ -168,13 +197,15 @@ ProgressAlur progressAlur(String? jenis, String? status) {
       label: labelStatus(s),
       selesai: false,
       ditolak: false,
+      menunggu: menunggu,
     );
   }
   return ProgressAlur(
     index: index,
     total: langkah.length,
-    label: langkah[index].label,
+    label: menunggu ? labelStatus(s) : langkah[index].label,
     selesai: s == 'diterima' || s == 'diselesaikan',
     ditolak: false,
+    menunggu: menunggu,
   );
 }

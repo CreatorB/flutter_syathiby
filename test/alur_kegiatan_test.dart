@@ -54,6 +54,41 @@ void main() {
     });
   });
 
+  group('status menunggu (pending)', () {
+    test('status pending punya label sendiri', () {
+      expect(labelStatus('pending'), 'Menunggu (Pending)');
+    });
+
+    test('hanya tahap aktif alur yang boleh ditunda', () {
+      expect(statusAktif('pengajuan'), isTrue);
+      expect(statusAktif('disetujui mudir'), isTrue);
+      expect(statusAktif('dikerjakan maintenance'), isTrue);
+      expect(statusAktif('pending'), isFalse);
+      expect(statusAktif('ditolak'), isFalse);
+      expect(statusAktif('diterima'), isFalse);
+      expect(statusAktif(null), isFalse);
+      expect(statusAktif(''), isFalse);
+    });
+
+    test('pengajuan yang ditunda tetap di tahap sebelumnya', () {
+      final menunggu = progressAlur(
+        'Perbaikan',
+        'pending',
+        statusSebelum: 'disetujui mudir',
+      );
+      expect(menunggu.menunggu, isTrue);
+      expect(menunggu.index, 2);
+      expect(menunggu.label, 'Menunggu (Pending)');
+    });
+
+    test('pengajuan ditunda tanpa tahap sebelumnya tidak error', () {
+      final menunggu = progressAlur('Perbaikan', 'pending');
+      expect(menunggu.menunggu, isTrue);
+      expect(menunggu.total, 6);
+      expect(menunggu.label, 'Menunggu (Pending)');
+    });
+  });
+
   group('progress alur', () {
     test('alur perbaikan enam langkah', () {
       expect(langkahAlur('Perbaikan').length, 6);
