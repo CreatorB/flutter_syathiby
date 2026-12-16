@@ -5,6 +5,15 @@ Semua perubahan penting pada Aplikasi Syathiby akan didokumentasikan dalam file 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.13] - 2026-12-16
+
+### Ditambahkan
+- **Aksi "Menunggu (Pending)" untuk Pengajuan Perbaikan dan Pengadaan**
+  - Pengajuan yang masih berjalan bisa ditunda lewat aksi "Menunggu (Pending)" pada daftar "Ubah Status Permohonan" di layar Detail Permohonan
+  - Alasan menunggu wajib diisi, dan alasannya tampil di kotak informasi pada layar detail
+  - Alur tetap bisa dilanjutkan: pending -> diproses -> selesai, dan pengajuan bisa ditunda lagi kapan saja selama masih berjalan
+  - **File yang Dimodifikasi**: `lib/presentation/transaction/detail_request_transaction_screen.dart`, `lib/presentation/transaction/pengajuan_card.dart`, `lib/utils/alur_kegiatan.dart`, `lib/models/transaction/detail_transaction.dart`
+
 ## [1.0.12] - 2026-11-09
 
 ### Ditambahkan
