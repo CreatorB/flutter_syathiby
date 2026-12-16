@@ -37,6 +37,8 @@ class Struk with _$Struk {
     @JsonKey(name: 'totallast') int? totalLast,
     @JsonKey(name: 'changepay') String? changePay,
     @JsonKey(name: 'status') String? status,
+    @JsonKey(name: 'status_sebelum') String? statusSebelum,
+    @JsonKey(name: 'alasan_pending') String? alasanPending,
     @JsonKey(name: 'note') String? note,
     @JsonKey(name: 'due_date') String? dueDate,
     @JsonKey(name: 'service_charge') String? serviceCharge,
