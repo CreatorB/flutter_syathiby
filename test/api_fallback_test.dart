@@ -1,98 +1,101 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syathiby/services/api_fallback.dart';
 
+class _GagalMenerjemahkanAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    throw DioException(
+      requestOptions: options,
+      type: DioExceptionType.connectionError,
+      error: Exception('server mati'),
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _JawabAdapter implements HttpClientAdapter {
+  final int status;
+
+  _JawabAdapter([this.status = 200]);
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      'ok',
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.textPlainContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
-  group('ApiFallback.isConnectionFailure', () {
-    test('koneksi ditolak = server tidak terjangkau', () {
-      final error = DioException(
-        requestOptions: RequestOptions(path: '/absen'),
-        type: DioExceptionType.connectionError,
-        error: Exception('koneksi ditolak'),
-      );
-      expect(ApiFallback.isConnectionFailure(error), isTrue);
+  group('ApiFallback.isLocalUrl', () {
+    test('alamat LAN dianggap lokal', () {
+      expect(ApiFallback.isLocalUrl('http://192.168.50.100/aplikasi/geten/'), isTrue);
+      expect(ApiFallback.isLocalUrl('http://10.0.0.5/geten/'), isTrue);
+      expect(ApiFallback.isLocalUrl('http://172.20.1.4/geten/'), isTrue);
+      expect(ApiFallback.isLocalUrl('http://localhost:8090/'), isTrue);
+      expect(ApiFallback.isLocalUrl('http://127.0.0.1:8090/'), isTrue);
     });
 
-    test('timeout = server tidak terjangkau', () {
-      final error = DioException(
-        requestOptions: RequestOptions(path: '/absen'),
-        type: DioExceptionType.connectionTimeout,
+    test('alamat publik bukan lokal', () {
+      expect(
+        ApiFallback.isLocalUrl('https://aplikasi.syathiby.id/geten/'),
+        isFalse,
       );
-      expect(ApiFallback.isConnectionFailure(error), isTrue);
-    });
-
-    test('unknown tanpa response = server tidak terjangkau', () {
-      final error = DioException(
-        requestOptions: RequestOptions(path: '/absen'),
-        type: DioExceptionType.unknown,
-      );
-      expect(ApiFallback.isConnectionFailure(error), isTrue);
-    });
-
-    test('unknown dengan response = server terjangkau, bukan fallback', () {
-      final error = DioException(
-        requestOptions: RequestOptions(path: '/absen'),
-        type: DioExceptionType.unknown,
-        response: Response<dynamic>(
-          requestOptions: RequestOptions(path: '/absen'),
-          statusCode: 500,
-        ),
-      );
-      expect(ApiFallback.isConnectionFailure(error), isFalse);
-    });
-
-    test('bad response dari server = bukan kegagalan koneksi', () {
-      final error = DioException(
-        requestOptions: RequestOptions(path: '/absen'),
-        type: DioExceptionType.badResponse,
-        response: Response<dynamic>(
-          requestOptions: RequestOptions(path: '/absen'),
-          statusCode: 403,
-        ),
-      );
-      expect(ApiFallback.isConnectionFailure(error), isFalse);
-    });
-
-    test('error biasa bukan DioException = bukan kegagalan koneksi', () {
-      expect(ApiFallback.isConnectionFailure(Exception('lain')), isFalse);
-      expect(ApiFallback.isConnectionFailure(null), isFalse);
+      expect(ApiFallback.isLocalUrl('https://aplikasidev.syathiby.id/geten/'), isFalse);
+      expect(ApiFallback.isLocalUrl('https://aplikasi.syathiby.id'), isFalse);
     });
   });
 
-  group('ApiFallback.pilihCadangan', () {
-    test('memilih kandidat pertama yang terjangkau', () async {
-      final hasil = await ApiFallback.pilihCadangan(
-        kandidat: const ['http://a', 'http://b'],
-        bisaDijangkau: (url) async => url == 'http://b',
+  group('ApiFallback.linkBaseDari', () {
+    test('memotong path API jadi asal', () {
+      expect(
+        ApiFallback.linkBaseDari('https://aplikasi.syathiby.id/geten/'),
+        'https://aplikasi.syathiby.id',
       );
-      expect(hasil, 'http://b');
+      expect(
+        ApiFallback.linkBaseDari('http://192.168.50.100/aplikasi/geten/'),
+        'http://192.168.50.100',
+      );
+    });
+  });
+
+  group('ApiFallback.serverDijangkau', () {
+    test('server yang menjawab dianggap terjangkau', () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _JawabAdapter(200);
+      expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isTrue);
     });
 
-    test('null saat tidak ada kandidat', () async {
-      final hasil = await ApiFallback.pilihCadangan(
-        kandidat: const [],
-        bisaDijangkau: (_) async => true,
-      );
-      expect(hasil, isNull);
+    test('server yang menolak koneksi dianggap tidak terjangkau', () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _GagalMenerjemahkanAdapter();
+      expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isFalse);
     });
 
-    test('null saat semua kandidat tidak terjangkau', () async {
-      final hasil = await ApiFallback.pilihCadangan(
-        kandidat: const ['http://a', 'http://b'],
-        bisaDijangkau: (_) async => false,
-      );
-      expect(hasil, isNull);
-    });
-
-    test('kandidat yang melempar error dilewati', () async {
-      final hasil = await ApiFallback.pilihCadangan(
-        kandidat: const ['http://a', 'http://b'],
-        bisaDijangkau: (url) async {
-          if (url == 'http://a') throw Exception('gagal probe');
-          return true;
-        },
-      );
-      expect(hasil, 'http://b');
+    test('server yang jawab error 500 tetap dianggap terjangkau', () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _JawabAdapter(500);
+      expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isTrue);
     });
   });
 }

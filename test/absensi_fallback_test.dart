@@ -1,15 +1,13 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:syathiby/di/providers.dart';
-import 'package:syathiby/models/service_injection.dart';
-import 'package:syathiby/models/slip/absent.dart';
-import 'package:syathiby/models/user/user_service.dart';
-import 'package:syathiby/presentation/setting/account_controller.dart';
-import 'package:syathiby/presentation/setting/presence_type.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:syathiby/di/providers.dart';
+import 'package:syathiby/main.dart' as app;
+import 'package:syathiby/presentation/setting/account_controller.dart';
+import 'package:syathiby/res/environment_config.dart';
 
 class _GagalMenerjemahkanAdapter implements HttpClientAdapter {
   @override
@@ -29,23 +27,18 @@ class _GagalMenerjemahkanAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-class _BerhasilAdapter implements HttpClientAdapter {
-  final Map<String, String> bodyPerPath;
-
-  _BerhasilAdapter(this.bodyPerPath);
-
+class _JawabAdapter implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    final isi = bodyPerPath[options.path] ?? '{}';
     return ResponseBody.fromString(
-      isi,
+      'ok',
       200,
       headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
+        Headers.contentTypeHeader: [Headers.textPlainContentType],
       },
     );
   }
@@ -54,121 +47,70 @@ class _BerhasilAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Dio _dio(String baseUrl, HttpClientAdapter adapter) {
-  final dio = Dio();
-  dio.httpClientAdapter = adapter;
-  dio.options.baseUrl = baseUrl;
-  dio.options.headers['content-Type'] = 'application/json';
-  return dio;
+Future<ProviderContainer> siapkanContainer({required String baseUrlAwal}) async {
+  SharedPreferences.setMockInitialValues({'debug_base_url': baseUrlAwal});
+  app.globalPrefs = await SharedPreferences.getInstance();
+  final container = ProviderContainer(
+    overrides: [
+      alternateBaseUrlProvider.overrideWithValue(
+        'https://aplikasi.syathiby.id/geten/',
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+  return container;
 }
 
 void main() {
-  test('absen by lokasi tetap tercatat saat server utama mati', () async {
-    final container = ProviderContainer(
-      overrides: [
-        alternateBaseUrlProvider.overrideWithValue('https://aplikasi.syathiby.id/geten/'),
-        userServiceProvider.overrideWithValue(
-          UserService(_dio('http://192.168.50.100/aplikasi/geten/', _GagalMenerjemahkanAdapter())),
-        ),
-        userServiceCadanganProvider.overrideWithValue(
-          UserService(
-            _dio(
-              'https://aplikasi.syathiby.id/geten/',
-              _BerhasilAdapter({
-                'attendance/presencenormal.php': jsonEncode({
-                  'status': 'true',
-                  'errCode': '01',
-                  'msg': 'Berhasil',
-                }),
-              }),
-            ),
-          ),
-        ),
-      ],
+  test('server lokal mati: aplikasi pindah ke server produksi', () async {
+    final container = await siapkanContainer(
+      baseUrlAwal: 'http://192.168.50.100/aplikasi/geten/',
     );
-    addTearDown(container.dispose);
+    final probe = Dio();
+    probe.httpClientAdapter = _GagalMenerjemahkanAdapter();
 
-    final hasil = await container
+    final pindah = await container
         .read(accountControllerProvider.notifier)
-        .presence(
-          key: 'kunci-uji',
-          latitude: -6.3,
-          longitude: 106.8,
-          mock: false,
-          locationPresenceName: '1',
-          presenceType: PresenceType.normal,
-        );
+        .siapkanServerAbsensi(probe: probe);
 
-    expect(hasil?.status, 'true');
-    expect(container.read(serverCadanganProvider), isTrue);
+    expect(pindah, isTrue);
+    expect(
+      EnvironmentConfig.baseUrl,
+      'https://aplikasi.syathiby.id/geten/',
+    );
+    expect(
+      container.read(dioProvider).options.baseUrl,
+      'https://aplikasi.syathiby.id/geten/',
+    );
   });
 
-  test('server utama hidup: tidak ada fallback', () async {
-    final container = ProviderContainer(
-      overrides: [
-        alternateBaseUrlProvider.overrideWithValue('https://aplikasi.syathiby.id/geten/'),
-        userServiceProvider.overrideWithValue(
-          UserService(
-            _dio(
-              'https://aplikasi.syathiby.id/geten/',
-              _BerhasilAdapter({
-                'attendance/presencenormal.php': jsonEncode({
-                  'status': 'true',
-                  'errCode': '01',
-                  'msg': 'Berhasil',
-                }),
-              }),
-            ),
-          ),
-        ),
-        userServiceCadanganProvider.overrideWithValue(
-          UserService(_dio('https://aplikasi.syathiby.id/geten/', _GagalMenerjemahkanAdapter())),
-        ),
-      ],
+  test('server lokal hidup: tidak pindah server', () async {
+    final container = await siapkanContainer(
+      baseUrlAwal: 'http://192.168.50.100/aplikasi/geten/',
     );
-    addTearDown(container.dispose);
+    final probe = Dio();
+    probe.httpClientAdapter = _JawabAdapter();
 
-    final hasil = await container
+    final pindah = await container
         .read(accountControllerProvider.notifier)
-        .presence(
-          key: 'kunci-uji',
-          latitude: -6.3,
-          longitude: 106.8,
-          mock: false,
-          locationPresenceName: '1',
-          presenceType: PresenceType.normal,
-        );
+        .siapkanServerAbsensi(probe: probe);
 
-    expect(hasil?.status, 'true');
-    expect(container.read(serverCadanganProvider), isFalse);
+    expect(pindah, isFalse);
+    expect(EnvironmentConfig.baseUrl, 'http://192.168.50.100/aplikasi/geten/');
   });
 
-  test('server utama dan cadangan mati: error diteruskan', () async {
-    final container = ProviderContainer(
-      overrides: [
-        alternateBaseUrlProvider.overrideWithValue('https://aplikasi.syathiby.id/geten/'),
-        userServiceProvider.overrideWithValue(
-          UserService(_dio('http://192.168.50.100/aplikasi/geten/', _GagalMenerjemahkanAdapter())),
-        ),
-        userServiceCadanganProvider.overrideWithValue(
-          UserService(_dio('https://aplikasi.syathiby.id/geten/', _GagalMenerjemahkanAdapter())),
-        ),
-      ],
+  test('server utama bukan jaringan lokal: tidak ada fallback sama sekali', () async {
+    final container = await siapkanContainer(
+      baseUrlAwal: 'https://aplikasi.syathiby.id/geten/',
     );
-    addTearDown(container.dispose);
+    final probe = Dio();
+    probe.httpClientAdapter = _GagalMenerjemahkanAdapter();
 
-    final hasil = await container
+    final pindah = await container
         .read(accountControllerProvider.notifier)
-        .presence(
-          key: 'kunci-uji',
-          latitude: -6.3,
-          longitude: 106.8,
-          mock: false,
-          locationPresenceName: '1',
-          presenceType: PresenceType.normal,
-        );
+        .siapkanServerAbsensi(probe: probe);
 
-    expect(hasil, isNull);
-    expect(container.read(serverCadanganProvider), isFalse);
+    expect(pindah, isFalse);
+    expect(EnvironmentConfig.baseUrl, 'https://aplikasi.syathiby.id/geten/');
   });
 }

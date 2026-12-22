@@ -7,6 +7,7 @@ import 'package:syathiby/models/hostel/hostel.dart';
 import 'package:syathiby/models/message.dart';
 import 'package:syathiby/models/service_injection.dart';
 import 'package:syathiby/models/slip/absent.dart';
+import 'package:syathiby/res/environment_config.dart';
 import 'package:syathiby/models/user/request_logout.dart';
 import 'package:syathiby/models/user/user_service.dart';
 import 'package:syathiby/models/user/user.dart';
@@ -28,24 +29,19 @@ class AccountController extends _$AccountController {
   @override
   FutureOr<void> build() async {}
 
-  Future<AsyncValue<Absent>> _jalankanDenganCadangan({
-    required Future<Absent> Function() utama,
-    required Future<Absent> Function() cadangan,
-  }) async {
-    final hasil = await AsyncValue.guard(utama);
-    if (!hasil.hasError || !ApiFallback.isConnectionFailure(hasil.error)) {
-      return hasil;
-    }
-    if (ref.read(alternateBaseUrlProvider) == null) {
-      return hasil;
-    }
-    _log('Server utama tidak terjangkau, mencoba server cadangan');
-    final hasilCadangan = await AsyncValue.guard(cadangan);
-    if (!hasilCadangan.hasError) {
-      ref.read(serverCadanganProvider.notifier).state = true;
-      return hasilCadangan;
-    }
-    return hasil;
+  Future<bool> siapkanServerAbsensi({Dio? probe}) async {
+    final cadangan = ref.read(alternateBaseUrlProvider);
+    if (cadangan == null) return false;
+    final baseAktif = EnvironmentConfig.baseUrl;
+    if (!ApiFallback.isLocalUrl(baseAktif)) return false;
+    if (await ApiFallback.serverDijangkau(baseAktif, dio: probe)) return false;
+    _log('Server utama tidak terjangkau, pindah ke server cadangan');
+    await EnvironmentConfig.updateConfig(
+      baseUrl: cadangan,
+      linkBase: ApiFallback.linkBaseDari(cadangan),
+    );
+    ref.read(dioProvider).options.baseUrl = cadangan;
+    return true;
   }
 
   Future<Message?> updateProfile({
@@ -137,7 +133,6 @@ class AccountController extends _$AccountController {
     File? image,
   }) async {
     state = const AsyncLoading();
-    ref.read(serverCadanganProvider.notifier).state = false;
     AsyncValue<Absent> result;
     if (presenceType == PresenceType.normal) {
       Future<Absent> presenceNormal(UserService service) async {
@@ -164,21 +159,12 @@ class AccountController extends _$AccountController {
         }
       }
 
-      result = await _jalankanDenganCadangan(
-        utama: () => presenceNormal(ref.watch(userServiceProvider)),
-        cadangan: () => presenceNormal(ref.watch(userServiceCadanganProvider)),
+      result = await AsyncValue.guard(
+        () => presenceNormal(ref.watch(userServiceProvider)),
       );
     } else if (token != null && presenceType == PresenceType.biometric) {
-      result = await _jalankanDenganCadangan(
-        utama: () => ref.watch(userServiceProvider).presenceFinger(
-              key,
-              latitude,
-              longitude,
-              mock,
-              locationPresenceName,
-              token,
-            ),
-        cadangan: () => ref.watch(userServiceCadanganProvider).presenceFinger(
+      result = await AsyncValue.guard(
+        () => ref.watch(userServiceProvider).presenceFinger(
               key,
               latitude,
               longitude,
@@ -188,16 +174,8 @@ class AccountController extends _$AccountController {
             ),
       );
     } else {
-      result = await _jalankanDenganCadangan(
-        utama: () => ref.watch(userServiceProvider).presence(
-              key,
-              latitude,
-              longitude,
-              mock,
-              locationPresenceName,
-              file: image,
-            ),
-        cadangan: () => ref.watch(userServiceCadanganProvider).presence(
+      result = await AsyncValue.guard(
+        () => ref.watch(userServiceProvider).presence(
               key,
               latitude,
               longitude,
@@ -215,10 +193,8 @@ class AccountController extends _$AccountController {
 
   Future<Absent?> presenceOut(RequestLogout requestLogout) async {
     state = const AsyncLoading();
-    ref.read(serverCadanganProvider.notifier).state = false;
-    final result = await _jalankanDenganCadangan(
-      utama: () => ref.watch(userServiceProvider).getLogout(requestLogout),
-      cadangan: () => ref.watch(userServiceCadanganProvider).getLogout(requestLogout),
+    final result = await AsyncValue.guard(
+      () => ref.watch(userServiceProvider).getLogout(requestLogout),
     );
     state = result;
     return result.valueOrNull;
