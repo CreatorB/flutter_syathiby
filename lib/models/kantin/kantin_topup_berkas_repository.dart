@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:syathiby/models/kantin/kantin_topup_models.dart';
-import 'package:syathiby/res/flavor_config.dart';
+import 'package:syathiby/res/environment_config.dart';
 
 const _alamatTopup = 'kantin/topup.php';
 
@@ -25,7 +25,7 @@ class TopupBerkasException implements Exception {
 Dio _dioBiner() {
   return Dio(
     BaseOptions(
-      baseUrl: FlavorConfig.apiUrl,
+      baseUrl: EnvironmentConfig.baseUrl,
       responseType: ResponseType.bytes,
       connectTimeout: const Duration(seconds: 60),
       receiveTimeout: const Duration(seconds: 120),
@@ -37,7 +37,7 @@ Dio _dioBiner() {
 Dio _dioFormData() {
   return Dio(
     BaseOptions(
-      baseUrl: FlavorConfig.apiUrl,
+      baseUrl: EnvironmentConfig.baseUrl,
       connectTimeout: const Duration(seconds: 60),
       receiveTimeout: const Duration(seconds: 120),
     ),

@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:syathiby/di/providers.dart';
 import 'package:syathiby/models/kantin/kantin_topup_models.dart';
-import 'package:syathiby/res/flavor_config.dart';
+import 'package:syathiby/res/environment_config.dart';
 
 /// Isi balasan server.
 ///
@@ -160,4 +160,4 @@ Future<TopupBulkHasil> kantinTopupBulkTolak(
 /// Alamat bukti transfer (bukti_tf). Berkasnya ada di luar docroot, jadi
 /// hanya bisa diambil lewat endpoint yang memeriksa session.
 String kantinTopupBuktiUrl(String key, int id) =>
-    '${FlavorConfig.apiUrl}kantin/topup.php?key=$key&act=bukti&id=$id';
+    '${EnvironmentConfig.baseUrl}kantin/topup.php?key=$key&act=bukti&id=$id';

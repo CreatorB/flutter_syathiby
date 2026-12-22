@@ -5,6 +5,16 @@ Semua perubahan penting pada Aplikasi Syathiby akan didokumentasikan dalam file 
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 dan proyek ini mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.14] - 2026-12-22
+
+### Ditambahkan
+- **Absensi Tetap Jalan Saat PC Server Mati**
+  - Kalau aplikasi memakai server lokal `192.168.50.100` dan PC server itu mati, alur absensi (masuk, pulang, pulang susulan, alasan terlambat) pindah ke server cadangan untuk sisa sesi aplikasi: satu target, satu tulisan, tanpa mencoba ulang per request
+  - Server utama diperiksa lewat endpoint API `settings/wificonfig.php`; server yang menjawab 500/502 dianggap mati
+  - Perpindahan berlaku satu sesi: aplikasi yang dijalankan ulang kembali ke server lokal, jadi tidak pernah terkunci ke server cadangan
+  - Staff diberi tahu setelah absensi tercatat: "Server lokal tidak aktif. Absensi dicatat di server cadangan." Kalau server lokal mati dan tidak ada server cadangan, staff diberi tahu dan alur dibatalkan
+  - **File yang Dimodifikasi**: `lib/services/api_fallback.dart`, `lib/res/environment_config.dart`, `lib/res/flavor_config.dart`, `lib/presentation/setting/account_controller.dart`, `lib/presentation/setting/hasil_siapkan_server.dart`, `lib/presentation/home/home_screen.dart`
+
 ## [1.0.13] - 2026-12-16
 
 ### Ditambahkan
