@@ -160,8 +160,8 @@ class AccountController extends _$AccountController {
     String? token,
     File? image,
   }) async {
-    await siapkanServerAbsensi();
     state = const AsyncLoading();
+    await siapkanServerAbsensi();
     AsyncValue<Absent> result;
     if (presenceType == PresenceType.normal) {
       Future<Absent> presenceNormal(UserService service) async {
@@ -221,8 +221,8 @@ class AccountController extends _$AccountController {
   }
 
   Future<Absent?> presenceOut(RequestLogout requestLogout) async {
-    await siapkanServerAbsensi();
     state = const AsyncLoading();
+    await siapkanServerAbsensi();
     final result = await AsyncValue.guard(
       () => ref.watch(userServiceProvider).getLogout(requestLogout),
     );
@@ -235,8 +235,8 @@ class AccountController extends _$AccountController {
     required String jam,
     required String alasan,
   }) async {
-    await siapkanServerAbsensi();
     state = const AsyncLoading();
+    await siapkanServerAbsensi();
     final result = await AsyncValue.guard(
       () => ref.watch(userServiceProvider).pulangSusulan(key, jam, alasan),
     );
@@ -249,8 +249,8 @@ class AccountController extends _$AccountController {
     required String reason,
     required bool isClockIn,
   }) async {
-    await siapkanServerAbsensi();
     state = const AsyncLoading();
+    await siapkanServerAbsensi();
     AsyncValue<Absent> result;
     if (isClockIn) {
       result = await AsyncValue.guard(

@@ -1480,7 +1480,18 @@ return Scaffold(
       } finally {
         dismissLoading();
       }
-      if (result == null || !context.mounted) return;
+      if (result == null) {
+        if (context.mounted) {
+          final stateAbsen = ref.read(accountControllerProvider);
+          context.showErrorMessage(
+            stateAbsen.hasError
+                ? stateAbsen.error
+                : 'Absensi gagal tercatat. Periksa jaringan lalu coba lagi.',
+          );
+        }
+        return;
+      }
+      if (!context.mounted) return;
 
       // Check if response is an error (has errCode that's not '01')
       if (result.errCode != null && result.errCode != '01') {
