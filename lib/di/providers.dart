@@ -10,12 +10,14 @@ import 'package:logger/logger.dart';
 import 'package:syathiby/models/user/login.dart';
 import 'package:syathiby/res/environment_config.dart';
 import 'package:syathiby/res/strings.dart';
+import 'package:syathiby/services/api_fallback.dart';
 import 'package:syathiby/utils/configurable_log_interceptor.dart';
 import 'package:syathiby/utils/device_info_interceptor.dart';
 import 'package:syathiby/utils/response_interceptor.dart';
 import 'package:syathiby/utils/shared_preferences_helper.dart';
 import 'package:syathiby/utils/web_location_stub.dart'
     if (dart.library.js_interop) 'package:syathiby/utils/web_location_helper.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,6 +43,11 @@ Login? getCurrentUser(GetCurrentUserRef ref) {
   return currentUser;
 }
 
+final serverCadanganProvider = StateProvider<bool>((ref) => false);
+
+final alternateBaseUrlProvider =
+    Provider<String?>((ref) => EnvironmentConfig.alternateBaseUrl);
+
 @Riverpod(keepAlive: true)
 Dio dio(DioRef ref) {
   final dio = Dio();
@@ -55,6 +62,37 @@ Dio dio(DioRef ref) {
   dio.interceptors.add(DeviceInfoInterceptor());
 
   dio.interceptors.add(ResponseInterceptor());
+
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onError: (error, handler) async {
+        final cadangan = ref.read(alternateBaseUrlProvider);
+        final request = error.requestOptions;
+        final sudahCoba = request.extra['_sudahCobaCadangan'] == true;
+        final amanDiulang =
+            request.data == null && request.method.toUpperCase() != 'POST';
+        if (cadangan == null ||
+            sudahCoba ||
+            !amanDiulang ||
+            !ApiFallback.isConnectionFailure(error)) {
+          handler.next(error);
+          return;
+        }
+        try {
+          final response = await dio.fetch(
+            request.copyWith(
+              baseUrl: cadangan,
+              extra: {...request.extra, '_sudahCobaCadangan': true},
+            ),
+          );
+          ref.read(serverCadanganProvider.notifier).state = true;
+          handler.resolve(response);
+        } catch (_) {
+          handler.next(error);
+        }
+      },
+    ),
+  );
 
   // Gunakan ConfigurableLogInterceptor yang bisa di-toggle
   // Setting ada di ApiLogConfig:
@@ -115,6 +153,23 @@ Dio dio(DioRef ref) {
   dio.options.baseUrl = EnvironmentConfig.baseUrl;
   dio.options.connectTimeout = const Duration(seconds: 60);
   dio.options.receiveTimeout = const Duration(seconds: 60);
+
+  return dio;
+}
+
+@Riverpod(keepAlive: true)
+Dio dioCadangan(DioCadanganRef ref) {
+  final dio = Dio();
+
+  dio.interceptors.add(DeviceInfoInterceptor());
+  dio.interceptors.add(ResponseInterceptor());
+  dio.interceptors.add(ref.watch(loggingInterceptorProvider));
+
+  dio.options.headers['content-Type'] = 'application/json';
+  dio.options.baseUrl =
+      ref.read(alternateBaseUrlProvider) ?? EnvironmentConfig.baseUrl;
+  dio.options.connectTimeout = const Duration(seconds: 30);
+  dio.options.receiveTimeout = const Duration(seconds: 30);
 
   return dio;
 }

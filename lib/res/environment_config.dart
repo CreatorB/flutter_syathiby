@@ -21,6 +21,26 @@ class EnvironmentConfig {
     return globalPrefs?.getString(_keyLinkBase) ?? FlavorConfig.linkBase;
   }
 
+  static List<String> get alternateBaseUrls {
+    if (FlavorConfig.currentFlavor == 'staging') return const [];
+    return FlavorConfig.apiUrlAlternates;
+  }
+
+  static String? get alternateBaseUrl =>
+      alternateBaseUrls.isEmpty ? null : alternateBaseUrls.first;
+
+  static bool isLocalUrl(String url) {
+    final normalized = url.toLowerCase();
+    final host = Uri.tryParse(normalized)?.host ?? normalized;
+
+    if (host == 'localhost' || host == '127.0.0.1') return true;
+    if (host.startsWith('192.168.')) return true;
+    if (host.startsWith('10.')) return true;
+    if (RegExp(r'^172\.(1[6-9]|2\d|3[0-1])\.').hasMatch(host)) return true;
+
+    return false;
+  }
+
   /// Check if current environment is local/development
   static bool get isLocalEnvironment {
     final normalizedUrl = baseUrl.toLowerCase();

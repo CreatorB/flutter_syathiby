@@ -54,6 +54,11 @@ UserService userService(UserServiceRef ref) {
 }
 
 @Riverpod(keepAlive: true)
+UserService userServiceCadangan(UserServiceCadanganRef ref) {
+  return UserService(ref.watch(dioCadanganProvider));
+}
+
+@Riverpod(keepAlive: true)
 AsramaRestInterface hostelService(HostelServiceRef ref) {
   return AsramaRestInterface(ref.watch(dioProvider));
 }

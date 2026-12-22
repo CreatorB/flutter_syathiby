@@ -12,6 +12,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:syathiby/di/providers.dart';
 import 'package:syathiby/models/hostel/hostel.dart';
 import 'package:syathiby/res/environment_config.dart';
+import 'package:syathiby/services/api_fallback.dart';
 import 'package:syathiby/utils/update_checker.dart';
 import 'package:syathiby/models/slip/absent.dart';
 import 'package:syathiby/models/user/request_logout.dart';
@@ -1411,7 +1412,7 @@ return Scaffold(
 
       final isWifiMethod = method == AttendanceMethod.wifi;
       if (isWifiMethod) {
-        final isWifiIpValid = await _validateWifiPublicIp(context);
+        final isWifiIpValid = await _validateWifiPublicIp(context, ref);
         if (!isWifiIpValid || !context.mounted) return;
       }
 
@@ -1543,6 +1544,7 @@ return Scaffold(
         context.showSuccessMessage(
           message,
         );
+        _memberiTahuServerProduksi(context, ref);
         ref.invalidate(fetchPresenceProvider(key: key));
         ref.invalidate(fetchProfileProvider(key: key));
       }
@@ -1575,19 +1577,49 @@ return Scaffold(
 
   /// Validasi IP publik device dengan allowed IP dari server config.
   /// Server hanya menyimpan IP yang diizinkan di .env — tidak perlu rebuild app jika IP berubah.
-  Future<bool> _validateWifiPublicIp(BuildContext context) async {
+  Future<Response<dynamic>> _ambilKonfigurasiWifi(
+    Dio dioClient,
+    WidgetRef ref,
+  ) async {
+    try {
+      return await dioClient
+          .get(
+            '${EnvironmentConfig.baseUrl}settings/wificonfig.php',
+            options: Options(responseType: ResponseType.json),
+          )
+          .timeout(const Duration(seconds: 8));
+    } catch (error) {
+      final cadangan = ref.read(alternateBaseUrlProvider);
+      if (cadangan == null || !ApiFallback.isConnectionFailure(error)) {
+        rethrow;
+      }
+      final response = await dioClient
+          .get(
+            '${cadangan}settings/wificonfig.php',
+            options: Options(responseType: ResponseType.json),
+          )
+          .timeout(const Duration(seconds: 8));
+      ref.read(serverCadanganProvider.notifier).state = true;
+      return response;
+    }
+  }
+
+  void _memberiTahuServerProduksi(BuildContext context, WidgetRef ref) {
+    final dipakai = ref.read(serverCadanganProvider);
+    if (!dipakai) return;
+    context.showSnackBar(
+      'Server lokal tidak aktif. Absensi dicatat di server produksi.',
+    );
+  }
+
+  Future<bool> _validateWifiPublicIp(BuildContext context, WidgetRef ref) async {
     try {
       final dioClient = Dio();
 
       // 1. Ambil allowed IP dari server config
       String allowedIp;
       try {
-        final configRes = await dioClient
-            .get(
-              '${EnvironmentConfig.baseUrl}settings/wificonfig.php',
-              options: Options(responseType: ResponseType.json),
-            )
-            .timeout(const Duration(seconds: 8));
+        final configRes = await _ambilKonfigurasiWifi(dioClient, ref);
         final configData = configRes.data;
         allowedIp = configData is Map<String, dynamic>
             ? '${configData['wifi_allowed_ip'] ?? ''}'
@@ -1690,7 +1722,7 @@ return Scaffold(
 
       final isWifiMethod = method == AttendanceMethod.wifi;
       if (isWifiMethod) {
-        final isWifiIpValid = await _validateWifiPublicIp(context);
+        final isWifiIpValid = await _validateWifiPublicIp(context, ref);
         if (!isWifiIpValid || !context.mounted) return;
       }
 
@@ -1768,6 +1800,7 @@ return Scaffold(
         title: title,
         message: message,
       );
+      _memberiTahuServerProduksi(context, ref);
       ref.invalidate(fetchPresenceProvider(key: key));
       ref.invalidate(fetchProfileProvider(key: key));
       refreshKey.currentState?.show();
