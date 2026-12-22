@@ -1420,12 +1420,6 @@ return Scaffold(
         );
         return;
       }
-      if (hasilSiapkan == HasilSiapkanServer.pindahServerCadangan &&
-          context.mounted) {
-        context.showSnackBar(
-          'Server lokal tidak aktif. Absensi dialihkan ke server cadangan.',
-        );
-      }
 
       final isWifiMethod = method == AttendanceMethod.wifi;
       if (isWifiMethod) {
@@ -1566,12 +1560,14 @@ return Scaffold(
         if (!context.mounted) return;
 
         context.showSuccessMessage('Terimakasih, semoga besok lebih baik lagi');
+        _tampilkanCatatanServerCadangan(context, ref);
       } else {
         final message =
             'Success Anda ${result.status} Luar biasa, terus pertahankan';
         context.showSuccessMessage(
           message,
         );
+        _tampilkanCatatanServerCadangan(context, ref);
           ref.invalidate(fetchPresenceProvider(key: key));
         ref.invalidate(fetchProfileProvider(key: key));
       }
@@ -1600,6 +1596,14 @@ return Scaffold(
       }
       context.showErrorMessage(errorMessage);
     }
+  }
+
+  void _tampilkanCatatanServerCadangan(BuildContext context, WidgetRef ref) {
+    if (!EnvironmentConfig.pakaiServerSesi) return;
+    if (!context.mounted) return;
+    context.showSnackBar(
+      'Server lokal tidak aktif. Absensi dicatat di server cadangan.',
+    );
   }
 
   /// Validasi IP publik device dengan allowed IP dari server config.
@@ -1727,12 +1731,6 @@ return Scaffold(
         );
         return;
       }
-      if (hasilSiapkan == HasilSiapkanServer.pindahServerCadangan &&
-          context.mounted) {
-        context.showSnackBar(
-          'Server lokal tidak aktif. Absensi dialihkan ke server cadangan.',
-        );
-      }
 
       final isWifiMethod = method == AttendanceMethod.wifi;
       if (isWifiMethod) {
@@ -1814,6 +1812,7 @@ return Scaffold(
         title: title,
         message: message,
       );
+      _tampilkanCatatanServerCadangan(context, ref);
       ref.invalidate(fetchPresenceProvider(key: key));
       ref.invalidate(fetchProfileProvider(key: key));
       refreshKey.currentState?.show();

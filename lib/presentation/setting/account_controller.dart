@@ -32,18 +32,19 @@ class AccountController extends _$AccountController {
 
   static const Duration _masaCacheCek = Duration(seconds: 30);
 
-  bool _sudahPindah = false;
   bool? _serverUtamaHidup;
   DateTime? _cekTerakhir;
 
-  bool get serverCadanganDipakai => _sudahPindah;
+  bool get serverCadanganDipakai => EnvironmentConfig.pakaiServerSesi;
 
   Future<HasilSiapkanServer> siapkanServerAbsensi({Dio? probe}) async {
     final baseAktif = EnvironmentConfig.baseUrl;
     if (!ApiFallback.isLocalUrl(baseAktif)) {
       return HasilSiapkanServer.serverUtamaAktif;
     }
-    if (_sudahPindah) return HasilSiapkanServer.pindahServerCadangan;
+    if (EnvironmentConfig.pakaiServerSesi) {
+      return HasilSiapkanServer.pindahServerCadangan;
+    }
 
     final cadangan = ref.read(alternateBaseUrlProvider);
     if (cadangan == null) return HasilSiapkanServer.tanpaServerCadangan;
@@ -68,7 +69,6 @@ class AccountController extends _$AccountController {
       linkBase: ApiFallback.linkBaseDari(cadangan),
     );
     ref.read(dioProvider).options.baseUrl = cadangan;
-    _sudahPindah = true;
     return HasilSiapkanServer.pindahServerCadangan;
   }
 
