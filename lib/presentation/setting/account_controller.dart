@@ -11,6 +11,7 @@ import 'package:syathiby/res/environment_config.dart';
 import 'package:syathiby/models/user/request_logout.dart';
 import 'package:syathiby/models/user/user_service.dart';
 import 'package:syathiby/models/user/user.dart';
+import 'package:syathiby/presentation/setting/hasil_siapkan_server.dart';
 import 'package:syathiby/presentation/setting/presence_type.dart';
 import 'package:syathiby/services/api_fallback.dart';
 import 'package:syathiby/utils/rest_exception.dart';
@@ -29,19 +30,46 @@ class AccountController extends _$AccountController {
   @override
   FutureOr<void> build() async {}
 
-  Future<bool> siapkanServerAbsensi({Dio? probe}) async {
-    final cadangan = ref.read(alternateBaseUrlProvider);
-    if (cadangan == null) return false;
+  static const Duration _masaCacheCek = Duration(seconds: 30);
+
+  bool _sudahPindah = false;
+  bool? _serverUtamaHidup;
+  DateTime? _cekTerakhir;
+
+  bool get serverCadanganDipakai => _sudahPindah;
+
+  Future<HasilSiapkanServer> siapkanServerAbsensi({Dio? probe}) async {
     final baseAktif = EnvironmentConfig.baseUrl;
-    if (!ApiFallback.isLocalUrl(baseAktif)) return false;
-    if (await ApiFallback.serverDijangkau(baseAktif, dio: probe)) return false;
+    if (!ApiFallback.isLocalUrl(baseAktif)) {
+      return HasilSiapkanServer.serverUtamaAktif;
+    }
+    if (_sudahPindah) return HasilSiapkanServer.pindahServerCadangan;
+
+    final cadangan = ref.read(alternateBaseUrlProvider);
+    if (cadangan == null) return HasilSiapkanServer.tanpaServerCadangan;
+
+    final cacheAktif = _cekTerakhir != null &&
+        DateTime.now().difference(_cekTerakhir!) < _masaCacheCek;
+    if (!cacheAktif) {
+      _serverUtamaHidup = await ApiFallback.serverDijangkau(
+        baseAktif,
+        dio: probe ?? ref.read(dioProvider),
+      );
+      _cekTerakhir = DateTime.now();
+    }
+
+    if (_serverUtamaHidup == true) {
+      return HasilSiapkanServer.serverUtamaAktif;
+    }
+
     _log('Server utama tidak terjangkau, pindah ke server cadangan');
-    await EnvironmentConfig.updateConfig(
+    EnvironmentConfig.setServerSesi(
       baseUrl: cadangan,
       linkBase: ApiFallback.linkBaseDari(cadangan),
     );
     ref.read(dioProvider).options.baseUrl = cadangan;
-    return true;
+    _sudahPindah = true;
+    return HasilSiapkanServer.pindahServerCadangan;
   }
 
   Future<Message?> updateProfile({
@@ -132,6 +160,7 @@ class AccountController extends _$AccountController {
     String? token,
     File? image,
   }) async {
+    await siapkanServerAbsensi();
     state = const AsyncLoading();
     AsyncValue<Absent> result;
     if (presenceType == PresenceType.normal) {
@@ -192,6 +221,7 @@ class AccountController extends _$AccountController {
   }
 
   Future<Absent?> presenceOut(RequestLogout requestLogout) async {
+    await siapkanServerAbsensi();
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () => ref.watch(userServiceProvider).getLogout(requestLogout),
@@ -205,6 +235,7 @@ class AccountController extends _$AccountController {
     required String jam,
     required String alasan,
   }) async {
+    await siapkanServerAbsensi();
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () => ref.watch(userServiceProvider).pulangSusulan(key, jam, alasan),
@@ -218,6 +249,7 @@ class AccountController extends _$AccountController {
     required String reason,
     required bool isClockIn,
   }) async {
+    await siapkanServerAbsensi();
     state = const AsyncLoading();
     AsyncValue<Absent> result;
     if (isClockIn) {

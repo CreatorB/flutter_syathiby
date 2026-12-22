@@ -24,8 +24,9 @@ class _GagalMenerjemahkanAdapter implements HttpClientAdapter {
 
 class _JawabAdapter implements HttpClientAdapter {
   final int status;
+  final String body;
 
-  _JawabAdapter([this.status = 200]);
+  _JawabAdapter([this.status = 200, this.body = '{"errCode":"01"}']);
 
   @override
   Future<ResponseBody> fetch(
@@ -34,7 +35,7 @@ class _JawabAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     return ResponseBody.fromString(
-      'ok',
+      body,
       status,
       headers: {
         Headers.contentTypeHeader: [Headers.textPlainContentType],
@@ -79,8 +80,21 @@ void main() {
     });
   });
 
+  group('ApiFallback.probeUrl', () {
+    test('menunjuk endpoint API yang selalu mengembalikan JSON', () {
+      expect(
+        ApiFallback.probeUrl('http://192.168.50.100/aplikasi/geten/'),
+        'http://192.168.50.100/aplikasi/geten/settings/wificonfig.php',
+      );
+      expect(
+        ApiFallback.probeUrl('http://192.168.50.100/aplikasi/geten'),
+        'http://192.168.50.100/aplikasi/geten/settings/wificonfig.php',
+      );
+    });
+  });
+
   group('ApiFallback.serverDijangkau', () {
-    test('server yang menjawab dianggap terjangkau', () async {
+    test('server yang menjawab API dianggap terjangkau', () async {
       final dio = Dio();
       dio.httpClientAdapter = _JawabAdapter(200);
       expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isTrue);
@@ -92,10 +106,23 @@ void main() {
       expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isFalse);
     });
 
-    test('server yang jawab error 500 tetap dianggap terjangkau', () async {
+    test('server yang jawab error 500 dianggap tidak terjangkau', () async {
       final dio = Dio();
       dio.httpClientAdapter = _JawabAdapter(500);
-      expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isTrue);
+      expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isFalse);
+    });
+
+    test('halaman HTML tanpa API dianggap tidak terjangkau', () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _JawabAdapter(200, '<html>Forbidden</html>');
+      expect(await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio), isFalse);
+    });
+
+    test('probe tidak mengubah konfigurasi Dio milik pemanggil', () async {
+      final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 60)));
+      dio.httpClientAdapter = _JawabAdapter(200);
+      await ApiFallback.serverDijangkau('http://192.168.50.100/', dio: dio);
+      expect(dio.options.connectTimeout, const Duration(seconds: 60));
     });
   });
 }

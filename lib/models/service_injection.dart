@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:syathiby/di/providers.dart';
-import 'package:syathiby/res/environment_config.dart';
 import 'package:syathiby/models/cart/cart_service.dart';
 import 'package:syathiby/models/change_schedule/change_schedule_service.dart';
 import 'package:syathiby/models/days/days_service.dart';

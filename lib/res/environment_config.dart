@@ -1,24 +1,44 @@
 import 'package:syathiby/main.dart'; // To access globalPrefs
 import 'package:syathiby/res/flavor_config.dart';
+import 'package:syathiby/services/api_fallback.dart';
 
 /// Environment configuration with runtime override support
-/// 
+///
 /// Default values come from FlavorConfig (flavor-based)
 /// Users can override via app settings (long-press logo)
 class EnvironmentConfig {
   static const String _keyBaseUrl = 'debug_base_url';
   static const String _keyLinkBase = 'debug_link_base';
 
+  static String? _sesiBaseUrl;
+  static String? _sesiLinkBase;
+
   /// Get base API URL
-  /// Priority: Runtime override > Flavor config
+  /// Priority: Session override > Runtime override > Flavor config
   static String get baseUrl {
-    return globalPrefs?.getString(_keyBaseUrl) ?? FlavorConfig.apiUrl;
+    return _sesiBaseUrl ??
+        globalPrefs?.getString(_keyBaseUrl) ??
+        FlavorConfig.apiUrl;
   }
 
   /// Get link base URL
-  /// Priority: Runtime override > Flavor config
+  /// Priority: Session override > Runtime override > Flavor config
   static String get linkBase {
-    return globalPrefs?.getString(_keyLinkBase) ?? FlavorConfig.linkBase;
+    return _sesiLinkBase ??
+        globalPrefs?.getString(_keyLinkBase) ??
+        FlavorConfig.linkBase;
+  }
+
+  static bool get pakaiServerSesi => _sesiBaseUrl != null;
+
+  static void setServerSesi({String? baseUrl, String? linkBase}) {
+    _sesiBaseUrl = baseUrl;
+    _sesiLinkBase = linkBase;
+  }
+
+  static void resetServerSesi() {
+    _sesiBaseUrl = null;
+    _sesiLinkBase = null;
   }
 
   static List<String> get alternateBaseUrls {
@@ -30,18 +50,7 @@ class EnvironmentConfig {
       alternateBaseUrls.isEmpty ? null : alternateBaseUrls.first;
 
   /// Check if current environment is local/development
-  static bool get isLocalEnvironment {
-    final normalizedUrl = baseUrl.toLowerCase();
-    final uri = Uri.tryParse(normalizedUrl);
-    final host = uri?.host ?? normalizedUrl;
-
-    if (host == 'localhost' || host == '127.0.0.1') return true;
-    if (host.startsWith('192.168.')) return true;
-    if (host.startsWith('10.')) return true;
-    if (RegExp(r'^172\.(1[6-9]|2\d|3[0-1])\.').hasMatch(host)) return true;
-
-    return false;
-  }
+  static bool get isLocalEnvironment => ApiFallback.isLocalUrl(baseUrl);
 
   /// True kalau aplikasi memakai server staging (aplikasidev.syathiby.id).
   /// dipakai untuk menampilkan debug banner Flutter di build staging.

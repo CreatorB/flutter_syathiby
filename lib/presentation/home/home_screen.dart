@@ -34,6 +34,7 @@ import 'package:syathiby/presentation/widgets/elegant_3d_button.dart';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../presence/presence_controller.dart';
+import '../setting/hasil_siapkan_server.dart';
 import '../setting/presence_type.dart';
 import 'menu_home.dart';
 
@@ -1409,12 +1410,20 @@ return Scaffold(
       );
       if (method == null || !context.mounted) return;
 
-      final pindahServer = await ref
+      final hasilSiapkan = await ref
           .read(accountControllerProvider.notifier)
           .siapkanServerAbsensi();
-      if (pindahServer && context.mounted) {
+      if (hasilSiapkan == HasilSiapkanServer.tanpaServerCadangan &&
+          context.mounted) {
+        context.showErrorMessage(
+          'Server lokal tidak aktif dan tidak ada server cadangan. Hubungi admin.',
+        );
+        return;
+      }
+      if (hasilSiapkan == HasilSiapkanServer.pindahServerCadangan &&
+          context.mounted) {
         context.showSnackBar(
-          'Server lokal tidak aktif. Absensi dicatat di server produksi.',
+          'Server lokal tidak aktif. Absensi dialihkan ke server cadangan.',
         );
       }
 
@@ -1545,8 +1554,11 @@ return Scaffold(
 
         if (result == null) {
           if (context.mounted) {
+            final stateAbsen = ref.read(accountControllerProvider);
             context.showErrorMessage(
-              'Absensi gagal tercatat. Periksa jaringan lalu coba lagi.',
+              stateAbsen.hasError
+                  ? stateAbsen.error
+                  : 'Absensi gagal tercatat. Periksa jaringan lalu coba lagi.',
             );
           }
           return;
@@ -1705,12 +1717,20 @@ return Scaffold(
       );
       if (method == null || !context.mounted) return;
 
-      final pindahServer = await ref
+      final hasilSiapkan = await ref
           .read(accountControllerProvider.notifier)
           .siapkanServerAbsensi();
-      if (pindahServer && context.mounted) {
+      if (hasilSiapkan == HasilSiapkanServer.tanpaServerCadangan &&
+          context.mounted) {
+        context.showErrorMessage(
+          'Server lokal tidak aktif dan tidak ada server cadangan. Hubungi admin.',
+        );
+        return;
+      }
+      if (hasilSiapkan == HasilSiapkanServer.pindahServerCadangan &&
+          context.mounted) {
         context.showSnackBar(
-          'Server lokal tidak aktif. Absensi dicatat di server produksi.',
+          'Server lokal tidak aktif. Absensi dialihkan ke server cadangan.',
         );
       }
 

@@ -40,8 +40,14 @@ class FlavorConfig {
     'staging': [],
   };
 
-  static List<String> get apiUrlAlternates =>
-      _apiUrlAlternates[currentFlavor] ?? const [];
+  static const String _alternateOverride = String.fromEnvironment(
+    'ALT_API_URL',
+  );
+
+  static List<String> get apiUrlAlternates {
+    if (_alternateOverride.isNotEmpty) return [_alternateOverride];
+    return _apiUrlAlternates[currentFlavor] ?? const [];
+  }
 
   /// Get current config based on flavor
   static Map<String, String> get _currentConfig {
