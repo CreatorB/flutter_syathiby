@@ -34,6 +34,7 @@ import 'package:syathiby/presentation/widgets/elegant_3d_button.dart';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../presence/presence_controller.dart';
+import '../setting/hasil_siapkan_server.dart';
 import '../setting/presence_type.dart';
 import 'menu_home.dart';
 
@@ -1409,9 +1410,20 @@ return Scaffold(
       );
       if (method == null || !context.mounted) return;
 
+      final hasilSiapkan = await ref
+          .read(accountControllerProvider.notifier)
+          .siapkanServerAbsensi();
+      if (hasilSiapkan == HasilSiapkanServer.tanpaServerCadangan &&
+          context.mounted) {
+        context.showErrorMessage(
+          'Server lokal tidak aktif dan tidak ada server cadangan. Hubungi admin.',
+        );
+        return;
+      }
+
       final isWifiMethod = method == AttendanceMethod.wifi;
       if (isWifiMethod) {
-        final isWifiIpValid = await _validateWifiPublicIp(context);
+        final isWifiIpValid = await _validateWifiPublicIp(context, ref);
         if (!isWifiIpValid || !context.mounted) return;
       }
 
@@ -1468,7 +1480,18 @@ return Scaffold(
       } finally {
         dismissLoading();
       }
-      if (result == null || !context.mounted) return;
+      if (result == null) {
+        if (context.mounted) {
+          final stateAbsen = ref.read(accountControllerProvider);
+          context.showErrorMessage(
+            stateAbsen.hasError
+                ? stateAbsen.error
+                : 'Absensi gagal tercatat. Periksa jaringan lalu coba lagi.',
+          );
+        }
+        return;
+      }
+      if (!context.mounted) return;
 
       // Check if response is an error (has errCode that's not '01')
       if (result.errCode != null && result.errCode != '01') {
@@ -1534,16 +1557,29 @@ return Scaffold(
         ref.invalidate(fetchPresenceProvider);
         ref.invalidate(fetchProfileProvider);
 
-        if (result == null || !context.mounted) return;
+        if (result == null) {
+          if (context.mounted) {
+            final stateAbsen = ref.read(accountControllerProvider);
+            context.showErrorMessage(
+              stateAbsen.hasError
+                  ? stateAbsen.error
+                  : 'Absensi gagal tercatat. Periksa jaringan lalu coba lagi.',
+            );
+          }
+          return;
+        }
+        if (!context.mounted) return;
 
         context.showSuccessMessage('Terimakasih, semoga besok lebih baik lagi');
+        _tampilkanCatatanServerCadangan(context, ref);
       } else {
         final message =
             'Success Anda ${result.status} Luar biasa, terus pertahankan';
         context.showSuccessMessage(
           message,
         );
-        ref.invalidate(fetchPresenceProvider(key: key));
+        _tampilkanCatatanServerCadangan(context, ref);
+          ref.invalidate(fetchPresenceProvider(key: key));
         ref.invalidate(fetchProfileProvider(key: key));
       }
     } catch (error) {
@@ -1573,9 +1609,17 @@ return Scaffold(
     }
   }
 
+  void _tampilkanCatatanServerCadangan(BuildContext context, WidgetRef ref) {
+    if (!EnvironmentConfig.pakaiServerSesi) return;
+    if (!context.mounted) return;
+    context.showSnackBar(
+      'Server lokal tidak aktif. Absensi dicatat di server cadangan.',
+    );
+  }
+
   /// Validasi IP publik device dengan allowed IP dari server config.
   /// Server hanya menyimpan IP yang diizinkan di .env — tidak perlu rebuild app jika IP berubah.
-  Future<bool> _validateWifiPublicIp(BuildContext context) async {
+  Future<bool> _validateWifiPublicIp(BuildContext context, WidgetRef ref) async {
     try {
       final dioClient = Dio();
 
@@ -1688,9 +1732,20 @@ return Scaffold(
       );
       if (method == null || !context.mounted) return;
 
+      final hasilSiapkan = await ref
+          .read(accountControllerProvider.notifier)
+          .siapkanServerAbsensi();
+      if (hasilSiapkan == HasilSiapkanServer.tanpaServerCadangan &&
+          context.mounted) {
+        context.showErrorMessage(
+          'Server lokal tidak aktif dan tidak ada server cadangan. Hubungi admin.',
+        );
+        return;
+      }
+
       final isWifiMethod = method == AttendanceMethod.wifi;
       if (isWifiMethod) {
-        final isWifiIpValid = await _validateWifiPublicIp(context);
+        final isWifiIpValid = await _validateWifiPublicIp(context, ref);
         if (!isWifiIpValid || !context.mounted) return;
       }
 
@@ -1768,6 +1823,7 @@ return Scaffold(
         title: title,
         message: message,
       );
+      _tampilkanCatatanServerCadangan(context, ref);
       ref.invalidate(fetchPresenceProvider(key: key));
       ref.invalidate(fetchProfileProvider(key: key));
       refreshKey.currentState?.show();

@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:syathiby/res/environment_config.dart';
 import 'package:syathiby/res/flavor_config.dart';
 
 /// Info tentang versi terbaru yang tersedia di GitHub.
@@ -125,7 +126,7 @@ class UpdateChecker {
       final dio = Dio();
       final res = await dio
           .get(
-            '${FlavorConfig.apiUrl}settings/appversion.php',
+            '${EnvironmentConfig.baseUrl}settings/appversion.php',
             queryParameters: {'platform': platform},
           )
           .timeout(const Duration(seconds: 8));

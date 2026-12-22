@@ -34,6 +34,21 @@ class FlavorConfig {
     defaultValue: 'prod',
   );
 
+  static const Map<String, List<String>> _apiUrlAlternates = {
+    'prod': [],
+    'local': ['https://aplikasi.syathiby.id/geten/'],
+    'staging': [],
+  };
+
+  static const String _alternateOverride = String.fromEnvironment(
+    'ALT_API_URL',
+  );
+
+  static List<String> get apiUrlAlternates {
+    if (_alternateOverride.isNotEmpty) return [_alternateOverride];
+    return _apiUrlAlternates[currentFlavor] ?? const [];
+  }
+
   /// Get current config based on flavor
   static Map<String, String> get _currentConfig {
     return _configs[currentFlavor] ?? _configs['prod']!;

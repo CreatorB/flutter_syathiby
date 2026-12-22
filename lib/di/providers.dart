@@ -41,6 +41,9 @@ Login? getCurrentUser(GetCurrentUserRef ref) {
   return currentUser;
 }
 
+final alternateBaseUrlProvider =
+    Provider<String?>((ref) => EnvironmentConfig.alternateBaseUrl);
+
 @Riverpod(keepAlive: true)
 Dio dio(DioRef ref) {
   final dio = Dio();
@@ -56,10 +59,6 @@ Dio dio(DioRef ref) {
 
   dio.interceptors.add(ResponseInterceptor());
 
-  // Gunakan ConfigurableLogInterceptor yang bisa di-toggle
-  // Setting ada di ApiLogConfig:
-  //   - ApiLogConfig.enableGlobalLog = true/false (default: true di debug)
-  //   - ApiLogConfig.addLogPath('/api/login') untuk log spesifik API
   dio.interceptors.add(ref.watch(loggingInterceptorProvider));
 
   // Local debug-time injector for shift testing without changing server clock.
