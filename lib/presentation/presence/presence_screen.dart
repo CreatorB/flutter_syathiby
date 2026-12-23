@@ -15,6 +15,7 @@ import 'package:syathiby/models/hostel/hostel.dart';
 import 'package:syathiby/presentation/presence/presence_controller.dart';
 import 'package:syathiby/res/strings.dart';
 import 'package:syathiby/utils/extension/typography.dart';
+import 'package:syathiby/utils/teks_status_absensi.dart';
 import 'package:syathiby/utils/extension/ui.dart';
 
 import '../home/fetch_presence_controller.dart';
@@ -230,7 +231,7 @@ class PresenceScreen extends HookConsumerWidget {
         showReasonLate(context, ref, key, '${result.status}');
       } else {
         final message =
-            'Success Anda ${result.status} Luar biasa, terus pertahankan';
+            'Success Anda ${teksStatusAbsensi(result.status)} Luar biasa, terus pertahankan';
         context.showSuccessMessage(
           message,
           onComplete: () {
@@ -307,7 +308,7 @@ class PresenceScreen extends HookConsumerWidget {
         showReasonLate(context, ref, key, '${result.status}');
       } else {
         final message =
-            'Success Anda ${result.status} Luar biasa, terus pertahankan';
+            'Success Anda ${teksStatusAbsensi(result.status)} Luar biasa, terus pertahankan';
         context.showSuccessMessage(
           message,
           onComplete: () {
@@ -386,7 +387,7 @@ class PresenceScreen extends HookConsumerWidget {
     String status,
   ) async {
     final message =
-        '“Setiap muslim harus menyesuaikan diri dengan kesepakatan yang dia setujui. Kecuali kesepakatan yang mengharamkan yang halal atau menghalalkan yang haram.” (HR. at-Thabrani dalam al-Mu’jam al-Kabir).\n\n\n" Anda $status Silahkan isi Alasan Anda';
+        '“Setiap muslim harus menyesuaikan diri dengan kesepakatan yang dia setujui. Kecuali kesepakatan yang mengharamkan yang halal atau menghalalkan yang haram.” (HR. at-Thabrani dalam al-Mu’jam al-Kabir).\n\n\n" Anda ${teksStatusAbsensi(status)}, Silahkan isi Alasan Anda';
     final reasonLate = await showTextInputDialog(
       context: context,
       title: 'Info',
