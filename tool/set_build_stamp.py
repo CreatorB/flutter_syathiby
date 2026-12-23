@@ -68,6 +68,12 @@ def tempel_build(folder, stempel):
     baru = re.sub(r'("mainJsPath"\s*:\s*"main\.dart\.js)(?:\?v=[^"]*)?', rf'\g<1>?v={stempel}', isi)
     if baru != isi:
         berkas.write_text(baru, encoding='utf-8', newline='\n')
+    index = pathlib.Path(folder) / 'index.html'
+    if index.is_file():
+        isi_index = index.read_text(encoding='utf-8')
+        baru_index = re.sub(r'(flutter_bootstrap\.js\?v=)[^"\']+', rf'\g<1>{stempel}', isi_index)
+        if baru_index != isi_index:
+            index.write_text(baru_index, encoding='utf-8', newline='\n')
     return True
 
 
