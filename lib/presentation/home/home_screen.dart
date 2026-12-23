@@ -27,6 +27,7 @@ import 'package:syathiby/utils/custom_avatar_widget.dart';
 import 'package:syathiby/utils/extension/color.dart';
 import 'package:syathiby/utils/extension/typography.dart';
 import 'package:syathiby/utils/extension/ui.dart';
+import 'package:syathiby/utils/teks_status_absensi.dart';
 import 'package:responsive_grid/responsive_grid.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:syathiby/presentation/widgets/elegant_3d_icon.dart';
@@ -1506,7 +1507,7 @@ return Scaffold(
 
       if (result.status == 'late') {
         String message =
-            '“Setiap muslim harus menyesuaikan diri dengan kesepakatan yang dia setujui. Kecuali kesepakatan yang mengharamkan yang halal atau menghalalkan yang haram.” (HR. at-Thabrani dalam al-Mu’jam al-Kabir).\n\n\n" Anda $status Silahkan isi Alasan Anda';
+            '“Setiap muslim harus menyesuaikan diri dengan kesepakatan yang dia setujui. Kecuali kesepakatan yang mengharamkan yang halal atau menghalalkan yang haram.” (HR. at-Thabrani dalam al-Mu’jam al-Kabir).\n\n\n" Anda ${teksStatusAbsensi(status)}, Silahkan isi Alasan Anda';
         final reasonLate = await showTextInputDialog(
           context: context,
           title: 'Info',
@@ -1574,7 +1575,7 @@ return Scaffold(
         _tampilkanCatatanServerCadangan(context, ref);
       } else {
         final message =
-            'Success Anda ${result.status} Luar biasa, terus pertahankan';
+            'Success Anda ${teksStatusAbsensi(result.status)} Luar biasa, terus pertahankan';
         context.showSuccessMessage(
           message,
         );

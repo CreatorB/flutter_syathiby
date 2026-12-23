@@ -1,8 +1,9 @@
 {
-  "version": "1.0.14",
-  "buildNumber": "14",
-  "buildDate": "2026-12-22",
+  "version": "1.0.15",
+  "buildNumber": "15",
+  "buildDate": "2026-12-23",
   "features": [
+    "Status absensi di aplikasi staff kini ditulis dalam bahasa Indonesia: dialog alasan keterlambatan menampilkan \"Anda terlambat\" (sebelumnya menampilkan nilai mentah API \"late\"), pesan absen tepat waktu menampilkan \"Anda tepat waktu\"",
     "Absensi tetap jalan walau PC server mati: kalau server yang dipakai aplikasi tidak bisa dijangkau, seluruh sesi aplikasi pindah ke server cadangan, dan staff diberi tahu absensinya dicatat di server cadangan",
     "Status baru Menunggu (Pending) untuk pengajuan perbaikan dan pengadaan: pengajuan bisa ditunda dari tahap mana pun yang masih berjalan, alasannya wajib diisi dan tampil di layar detail, dan begitu ditunda aksi Menunggu (Pending) tidak muncul lagi sampai pengajuan diproses",
     "Pengingat absen jadi notifikasi perangkat: staff yang belum absen masuk menerima notifikasi 3 menit setelah jam masuk, dan yang belum absen pulang menerima notifikasi 3 menit setelah jam pulang. Notifikasi muncul walau aplikasi ditutup dan tidak memakai push, jadi kuota Firebase tidak tersentuh",
@@ -29,5 +30,5 @@
     "Tim keuangan sekarang bisa memverifikasi top-up saldo dari aplikasi: daftar pengajuan yang menunggu, bukti transfer, lalu tombol Setujui atau Tolak. Kasir kantin tidak punya menu ini -- tugasnya menjaga aktivitas keseharian di lapangan",
     "Gambar bukti transfer, foto Santri, dan gambar berita di aplikasi kini bisa dibuka layar penuh dan diperbesar: ketuk gambarnya, lalu perbesar dengan cubit dua jari, klik ganda, tombol +/-, atau roda mouse di versi web"
   ],
-  "buildStamp": "20261222-1931"
+  "buildStamp": "20261223-1740"
 }
