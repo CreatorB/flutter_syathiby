@@ -1,7 +1,7 @@
 {
   "version": "1.0.15",
   "buildNumber": "15",
-  "buildDate": "2026-12-23",
+  "buildDate": "2026-12-24",
   "features": [
     "Status absensi di aplikasi staff kini ditulis dalam bahasa Indonesia: dialog alasan keterlambatan menampilkan \"Anda terlambat\" (sebelumnya menampilkan nilai mentah API \"late\"), pesan absen tepat waktu menampilkan \"Anda tepat waktu\"",
     "Absensi tetap jalan walau PC server mati: kalau server yang dipakai aplikasi tidak bisa dijangkau, seluruh sesi aplikasi pindah ke server cadangan, dan staff diberi tahu absensinya dicatat di server cadangan",

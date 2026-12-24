@@ -74,6 +74,9 @@ def tempel_build(folder, stempel):
         baru_index = re.sub(r'(flutter_bootstrap\.js\?v=)[^"\']+', rf'\g<1>{stempel}', isi_index)
         if baru_index != isi_index:
             index.write_text(baru_index, encoding='utf-8', newline='\n')
+    versi_build = pathlib.Path(folder) / 'version.json'
+    if versi_build.is_file():
+        shutil.copyfile(versi, versi_build)
     return True
 
 
