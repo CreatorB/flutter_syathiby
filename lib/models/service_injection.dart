@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:syathiby/di/providers.dart';
 import 'package:syathiby/models/cart/cart_service.dart';
@@ -15,11 +14,6 @@ import 'package:syathiby/models/news/news_service.dart';
 import 'package:syathiby/models/permit/permit_service.dart';
 import 'package:syathiby/models/pickup/pickup_service.dart';
 import 'package:syathiby/models/place/place_service.dart';
-import 'package:syathiby/models/prayer/dhikr_service.dart';
-import 'package:syathiby/models/prayer/hadith_service.dart';
-import 'package:syathiby/models/prayer/murottal_service.dart';
-import 'package:syathiby/models/prayer/prayer_time_service.dart';
-import 'package:syathiby/models/prayer/quran_service.dart';
 import 'package:syathiby/models/product/product_service.dart';
 import 'package:syathiby/models/raw_material/raw_material_service.dart';
 import 'package:syathiby/models/recap/recap_service.dart';
@@ -257,30 +251,4 @@ DaysRestInterface scheduleService(ScheduleServiceRef ref) {
 @Riverpod(keepAlive: true)
 CartRestInterface cartService(CartServiceRef ref) {
   return CartRestInterface(ref.watch(dioProvider));
-}
-
-// API from 3rd
-@Riverpod(keepAlive: true)
-QuranService quranService(QuranServiceRef ref) {
-  return QuranService(Dio());
-}
-
-@Riverpod(keepAlive: true)
-HadithService hadithService(HadithServiceRef ref) {
-  return HadithService(Dio());
-}
-
-@Riverpod(keepAlive: true)
-PrayerTimeService prayerTimeService(PrayerTimeServiceRef ref) {
-  return PrayerTimeService(Dio());
-}
-
-@Riverpod(keepAlive: true)
-DhikrService dhikrService(DhikrServiceRef ref) {
-  return DhikrService(Dio());
-}
-
-@Riverpod(keepAlive: true)
-MurottalService murottalService(MurottalServiceRef ref) {
-  return MurottalService(Dio());
 }
