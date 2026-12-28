@@ -123,3 +123,9 @@ assets/version.json
 work/secrets/*
 !work/secrets/README.md
 !work/secrets/*.example
+
+# Konfigurasi agen (jangan di-commit ke repo klien)
+CLAUDE.md
+
+# Hasil rilis AAB per versi
+release/

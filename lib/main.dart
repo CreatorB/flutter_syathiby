@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:muslim_core/muslim_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syathiby/app.dart';
 
@@ -115,6 +116,8 @@ Future<void> main() async {
     }
     // --- AKHIR BLOK I/O ---
 
+    final muslimCoreConfig = await _muatSetelanIslam();
+
     // 3. Initialize services in PostFrameCallback to avoid blocking startup
     WidgetsBinding.instance.addPostFrameCallback((_) {
         _initServices();
@@ -131,6 +134,7 @@ Future<void> main() async {
                 container: globalContainer!,
                 child: MyApp(
                     adaptiveThemeMode: globalThemeMode ?? AdaptiveThemeMode.light,
+                    muslimCoreConfig: muslimCoreConfig,
                 ),
             ),
         );
@@ -142,6 +146,15 @@ Future<void> main() async {
         print('Error: $error');
         print('Stack: $stack');
     });
+}
+
+Future<MuslimCoreConfig> _muatSetelanIslam() async {
+  try {
+    return await MuslimCoreConfig.loadFromAsset('assets/muslim_core.json');
+  } catch (error) {
+    debugPrint('Setelan ibadah gagal dibaca: $error');
+    return const MuslimCoreConfig(enabledMenus: <MuslimMenu>{});
+  }
 }
 
 Future<void> _initFirebase() async {
