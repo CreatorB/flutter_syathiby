@@ -19,6 +19,7 @@ import 'package:syathiby/presentation/home/fetch_presence_controller.dart';
 import 'package:syathiby/presentation/home/pengingat_absen_controller.dart';
 import 'package:syathiby/presentation/home/pengingat_absen_widgets.dart';
 import 'package:syathiby/presentation/notifikasi/notifikasi_controller.dart';
+import 'package:syathiby/presentation/ibadah/ibadah_screen.dart';
 import 'package:syathiby/presentation/report/bottomsheet_staff_month_picker.dart';
 import 'package:syathiby/presentation/setting/account_controller.dart';
 import 'package:syathiby/res/strings.dart';
@@ -811,6 +812,18 @@ return Scaffold(
                     iconData: Icons.warning,
                     goToRouteName: AppRoute.violation.name,
                     queryParameters: {"type": "umum"},
+                  ),
+                  MenuGrid(
+                    title: 'Ibadah',
+                    iconData: Icons.mosque_outlined,
+                    goToRouteName: '',
+                    onClicked: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const IbadahScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
