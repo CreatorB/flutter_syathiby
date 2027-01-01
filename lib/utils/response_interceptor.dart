@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:syathiby/models/response_entity.dart';
 import 'package:syathiby/utils/rest_exception.dart';
+import 'package:syathiby/utils/sesi_tidak_valid.dart';
 
 class ResponseInterceptor extends Interceptor {
   /// Path endpoints yang mengembalikan `Future<Message>` (single-object, bukan list).
@@ -50,6 +51,15 @@ class ResponseInterceptor extends Interceptor {
   bool _isMessageEndpoint(String path) {
     final lower = path.toLowerCase();
     return _messageEndpoints.any(lower.contains);
+  }
+
+  static const _endpointButuhData = <String>[
+    'profile/dataaccount.php',
+  ];
+
+  bool _pathButuhData(String path) {
+    final lower = path.toLowerCase();
+    return _endpointButuhData.any(lower.contains);
   }
 
   @override
@@ -117,6 +127,16 @@ class ResponseInterceptor extends Interceptor {
           if (responseData.data != null) {
             response.data = responseData.data;
           } else {
+            if (isSesiTidakValidBody(
+              body,
+              path: path,
+              butuhData: _pathButuhData(path),
+            )) {
+              throw SesiTidakValidException(
+                responseData.msg,
+                responseData.errCode,
+              );
+            }
             response.data = body;
           }
           handler.next(response);
@@ -161,6 +181,12 @@ class ResponseInterceptor extends Interceptor {
           break;
 
         case RestException.RESPONSE_USER_NOT_FOUND:
+          if (isSesiTidakValidBody(body, path: path)) {
+            throw SesiTidakValidException(
+              responseData.msg,
+              responseData.errCode,
+            );
+          }
           throw RestException(responseData.msg, responseData.errCode);
         case RestException.RESPONSE_MAINTENANCE:
           throw RestException(responseData.msg, responseData.errCode);
