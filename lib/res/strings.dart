@@ -17,7 +17,13 @@ abstract class AppConstant {
   static const String vapidKey = String.fromEnvironment('FCM_VAPID_KEY');
   static const String keyRememberMe = 'remember_me';
   static const String keySavedPhone = 'saved_phone';
-  static const String keySavedPassword = 'saved_password';
+  // Sesi yang disimpan saat "Ingat Saya" aktif: berisi token sesi (key) dan
+  // data akun, BUKAN kata sandi. Kata sandi tidak pernah disimpan di perangkat.
+  static const String keySavedSession = 'saved_session';
+  // Kunci lama: masih dipakai oleh versi aplikasi sebelum 1 Jan 2027 untuk
+  // menyimpan kata sandi polos. Dibaca lalu dihapus supaya tidak ada kata
+  // sandi plaintext yang tertinggal di perangkat.
+  static const String keySavedPasswordLegacy = 'saved_password';
   static const String keyMurottalSurahSelected = 'murottal_surah_selected';
   static const String keyMurottalAyahSelected = 'murottal_ayah_selected';
   static const String keyLastReadAyah = 'last_read_ayah';
