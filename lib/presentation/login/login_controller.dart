@@ -33,7 +33,7 @@ class LoginController extends _$LoginController {
       final loginData = loginResult.firstOrNull;
       if (loginData != null) {
         await _saveSession(loginData);
-        await _saveCredentials(phoneNumber, password, rememberMe);
+        await _saveCredentials(phoneNumber, loginData, rememberMe);
 
         state = const AsyncData(null);
 
@@ -61,6 +61,38 @@ class LoginController extends _$LoginController {
     }
   }
 
+  /// Memulihkan sesi dari token sesi yang tersimpan saat "Ingat Saya" aktif.
+  ///
+  /// Token sesi adalah satu-satunya kredensial yang disimpan di perangkat --
+  /// kata sandi tidak pernah ditulis ke penyimpanan lokal. Token itu
+  /// divalidasi ke server lewat `profile/dataaccount.php`; kalau server tidak
+  /// mengenalinya (akun dihapus, sesi dicabut), token dibuang dan pengguna
+  /// diminta masuk dengan kata sandi lagi.
+  Future<bool> restoreSession() async {
+    final pref = ref.read(sharedPreferencesHelperProvider);
+    final stored = pref.getObject<Map<String, dynamic>>(AppConstant.keySavedSession);
+    final token = (stored?['key'] ?? '').toString().trim();
+
+    if (token.isEmpty || token == 'null') {
+      return false;
+    }
+
+    try {
+      final profile = await ref.read(userServiceProvider).getProfile(token);
+      if (profile.isEmpty) {
+        await _clearSavedSession();
+        return false;
+      }
+    } catch (_) {
+      await _clearSavedSession();
+      return false;
+    }
+
+    await pref.setObject(AppConstant.keyLoginSession, stored);
+    ref.invalidate(goRouterProvider);
+    return true;
+  }
+
   Future<void> _saveSession(Login login) async {
     final pref = ref.read(sharedPreferencesHelperProvider);
     await pref.setObject(AppConstant.keyLoginSession, login.toJson());
@@ -70,16 +102,34 @@ class LoginController extends _$LoginController {
     );
   }
 
-  Future<void> _saveCredentials(String phone, String password, bool rememberMe) async {
+  /// Menyimpan kredensial "Ingat Saya".
+  ///
+  /// Yang disimpan: nomor HP (untuk isi form) dan sesi berisi token sesi.
+  /// Yang TIDAK disimpan: kata sandi. Backend tidak menyediakan refresh
+  /// token, jadi token sesi adalah batasnya -- token itu tetap berlaku di
+  /// server sampai sesi dicabut, dan tidak ada cara memperpanjangnya dari
+  /// sisi aplikasi.
+  Future<void> _saveCredentials(
+    String phone,
+    Login login,
+    bool rememberMe,
+  ) async {
     final pref = ref.read(sharedPreferencesHelperProvider);
+    await pref.remove(AppConstant.keySavedPasswordLegacy);
     if (rememberMe) {
       await pref.setString(AppConstant.keyRememberMe, 'true');
       await pref.setString(AppConstant.keySavedPhone, phone);
-      await pref.setString(AppConstant.keySavedPassword, password);
+      await pref.setObject(AppConstant.keySavedSession, login.toJson());
     } else {
       await pref.remove(AppConstant.keyRememberMe);
       await pref.remove(AppConstant.keySavedPhone);
-      await pref.remove(AppConstant.keySavedPassword);
+      await pref.remove(AppConstant.keySavedSession);
     }
+  }
+
+  Future<void> _clearSavedSession() async {
+    final pref = ref.read(sharedPreferencesHelperProvider);
+    await pref.remove(AppConstant.keySavedSession);
+    await pref.remove(AppConstant.keyRememberMe);
   }
 }
