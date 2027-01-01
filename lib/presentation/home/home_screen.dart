@@ -18,6 +18,7 @@ import 'package:syathiby/models/user/request_logout.dart';
 import 'package:syathiby/presentation/home/fetch_presence_controller.dart';
 import 'package:syathiby/presentation/home/pengingat_absen_controller.dart';
 import 'package:syathiby/presentation/home/pengingat_absen_widgets.dart';
+import 'package:syathiby/presentation/login/login_controller.dart';
 import 'package:syathiby/presentation/notifikasi/notifikasi_controller.dart';
 import 'package:syathiby/presentation/ibadah/ibadah_screen.dart';
 import 'package:syathiby/presentation/report/bottomsheet_staff_month_picker.dart';
@@ -66,6 +67,16 @@ class HomeScreen extends HookConsumerWidget {
     }, [key]);
     final fetchUserProfile = ref.watch(fetchProfileProvider(key: key));
     final fetchPresence = ref.watch(fetchPresenceProvider(key: key));
+    ref.listen(fetchProfileProvider(key: key), (previous, next) {
+      ref
+          .read(loginControllerProvider.notifier)
+          .tanganiSesiTidakValid(next.error);
+    });
+    ref.listen(fetchPresenceProvider(key: key), (previous, next) {
+      ref
+          .read(loginControllerProvider.notifier)
+          .tanganiSesiTidakValid(next.error);
+    });
     final currentDateFormat = ref.watch(
       formatDateProvider(
         '${fetchUserProfile.valueOrNull?.date}',

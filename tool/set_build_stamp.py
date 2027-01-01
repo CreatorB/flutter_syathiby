@@ -3,7 +3,7 @@
 
 Yang dilakukan:
 1. `web/version.json` diberi/ diperbarui field `buildStamp` (mis.
-   `1.0.16-a1b2c3d4`). Field ini dibaca aplikasi dari server saat start.
+   `1.0.17-a1b2c3d4`). Field ini dibaca aplikasi dari server saat start.
 2. Salinan `web/version.json` ditulis ke `assets/version.json` -> file ini ikut
    terbawa ke dalam bundle Flutter, jadi representsi bundle yang SEDANG
    BERJALAN.
