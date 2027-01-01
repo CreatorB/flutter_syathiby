@@ -1,7 +1,7 @@
 {
   "version": "1.0.17",
   "buildNumber": "17",
-  "buildDate": "2027-01-01",
+  "buildDate": "2027-01-02",
   "features": [
     "Sesi yang sudah tidak dikenal server kini mengembalikan staff ke layar login, bukan lagi menampilkan dashboard kosong dengan pesan \"Gagal memuat data\": begitu server menyatakan sesi sudah tidak berlaku, aplikasi menghapus sesi lokal dan meminta login ulang",
     "Menu Ibadah di beranda staff: Al-Quran, Hadits, Jadwal Shalat, Arah Kiblat, Dzikir Pagi, Dzikir Petang, Murottal, Radio Rodja, dan TV",
@@ -32,5 +32,5 @@
     "Tim keuangan sekarang bisa memverifikasi top-up saldo dari aplikasi: daftar pengajuan yang menunggu, bukti transfer, lalu tombol Setujui atau Tolak. Kasir kantin tidak punya menu ini -- tugasnya menjaga aktivitas keseharian di lapangan",
     "Gambar bukti transfer, foto Santri, dan gambar berita di aplikasi kini bisa dibuka layar penuh dan diperbesar: ketuk gambarnya, lalu perbesar dengan cubit dua jari, klik ganda, tombol +/-, atau roda mouse di versi web"
   ],
-  "buildStamp": "1.0.17-3569b270"
+  "buildStamp": "1.0.17-86b20be9"
 }
