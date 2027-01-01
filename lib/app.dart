@@ -8,8 +8,11 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:muslim_core/muslim_core.dart';
 import 'package:syathiby/di/providers.dart';
 import 'package:syathiby/generated/l10n.dart';
+import 'package:syathiby/models/muslim/syathiby_compass_provider.dart';
+import 'package:syathiby/models/muslim/syathiby_location_provider.dart';
 import 'package:syathiby/res/colors.dart';
 import 'package:syathiby/res/environment_config.dart';
 import 'package:syathiby/res/strings.dart';
@@ -18,8 +21,9 @@ import 'package:syathiby/routing/app_router.dart';
 
 class MyApp extends HookConsumerWidget {
   final AdaptiveThemeMode? adaptiveThemeMode;
+  final MuslimCoreConfig? muslimCoreConfig;
 
-  const MyApp({super.key, this.adaptiveThemeMode});
+  const MyApp({super.key, this.adaptiveThemeMode, this.muslimCoreConfig});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,52 +35,68 @@ class MyApp extends HookConsumerWidget {
       setupInteractedMessage(ref);
       return null;
     }, []);
-    return AdaptiveTheme(
-      light: _buildLightTheme(),
-      dark: _buildDarkTheme(),
-      initial: adaptiveThemeMode ?? AdaptiveThemeMode.light,
-      builder: (light, dark) => MaterialApp.router(
-        title: AppConstant.appName,
-        localizationsDelegates: const [
-          S.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: S.delegate.supportedLocales,
-        routerConfig: goRouter,
-        theme: light,
-        darkTheme: dark,
-        debugShowCheckedModeBanner: kDebugMode,
-        builder: (context, child) {
-          final appChild = child ?? const SizedBox.shrink();
-          // Banner environment: LOCAL (dev) dan STAGING (server uji).
-          // Build release tidak bisa memakai banner debug bawaan Flutter
-          // (CheckedModeBanner hanya hidup di mode debug), jadi banner
-          // digambar sendiri dengan tampilan yang sama (22 Nov 2026).
-          if (isLocalEnv) {
-            return Banner(
-              message: environmentLabel,
-              location: BannerLocation.topEnd,
-              color: environmentColor,
-              child: appChild,
-            );
-          }
-          if (EnvironmentConfig.isStagingEnvironment) {
-            return Banner(
-              message: 'STAGING',
-              location: BannerLocation.topEnd,
-              color: const Color(0xFFFFC107),
-              textStyle: const TextStyle(
-                color: Color(0xFF000000),
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-              child: appChild,
-            );
-          }
-          return appChild;
-        },
+
+    final setelan = muslimCoreConfig ??
+        const MuslimCoreConfig(enabledMenus: <MuslimMenu>{});
+    final config = useMemoized(
+      () => setelan.copyWith(
+        locationProvider: SyathibyLocationProvider(
+          () => ref.read(getCurrentLocationProvider.future),
+        ),
+        compassProvider: const SyathibyCompassProvider(),
+      ),
+      [setelan],
+    );
+
+    return MuslimCoreScope(
+      config: config,
+      child: AdaptiveTheme(
+        light: _buildLightTheme(),
+        dark: _buildDarkTheme(),
+        initial: adaptiveThemeMode ?? AdaptiveThemeMode.light,
+        builder: (light, dark) => MaterialApp.router(
+          title: AppConstant.appName,
+          localizationsDelegates: const [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          routerConfig: goRouter,
+          theme: light,
+          darkTheme: dark,
+          debugShowCheckedModeBanner: kDebugMode,
+          builder: (context, child) {
+            final appChild = child ?? const SizedBox.shrink();
+            // Banner environment: LOCAL (dev) dan STAGING (server uji).
+            // Build release tidak bisa memakai banner debug bawaan Flutter
+            // (CheckedModeBanner hanya hidup di mode debug), jadi banner
+            // digambar sendiri dengan tampilan yang sama (22 Nov 2026).
+            if (isLocalEnv) {
+              return Banner(
+                message: environmentLabel,
+                location: BannerLocation.topEnd,
+                color: environmentColor,
+                child: appChild,
+              );
+            }
+            if (EnvironmentConfig.isStagingEnvironment) {
+              return Banner(
+                message: 'STAGING',
+                location: BannerLocation.topEnd,
+                color: const Color(0xFFFFC107),
+                textStyle: const TextStyle(
+                  color: Color(0xFF000000),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+                child: appChild,
+              );
+            }
+            return appChild;
+          },
+        ),
       ),
     );
   }

@@ -1,0 +1,19 @@
+{
+  "menus": [
+    "quran",
+    "hadith",
+    "prayerTime",
+    "qibla",
+    "dhikrMorning",
+    "dhikrEvening",
+    "murottal",
+    "radio",
+    "tv"
+  ],
+  "radio": {
+    "useBuiltIn": true
+  },
+  "tv": {
+    "useBuiltIn": true
+  }
+}
