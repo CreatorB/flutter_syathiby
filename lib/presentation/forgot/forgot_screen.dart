@@ -51,6 +51,7 @@ class ForgotScreen extends HookConsumerWidget {
                   [
                     FormBuilderValidators.required(),
                     FormBuilderValidators.numeric(),
+                    FormBuilderValidators.minLength(8),
                   ],
                 ),
               ),
