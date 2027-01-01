@@ -194,7 +194,8 @@ class SettingScreen extends HookConsumerWidget {
                     await pref.remove(AppConstant.keyLoginSession);
                     await pref.remove(AppConstant.keyRememberMe);
                     await pref.remove(AppConstant.keySavedPhone);
-                    await pref.remove(AppConstant.keySavedPassword);
+                    await pref.remove(AppConstant.keySavedSession);
+                    await pref.remove(AppConstant.keySavedPasswordLegacy);
                     if (context.mounted) {
                       context.goNamed(AppRoute.login.name);
                     }

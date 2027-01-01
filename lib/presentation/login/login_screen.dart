@@ -39,11 +39,6 @@ class LoginScreen extends HookConsumerWidget {
       return pref.getString(AppConstant.keySavedPhone);
     }, []);
 
-    final savedPassword = useMemoized(() {
-      final pref = ref.read(sharedPreferencesHelperProvider);
-      return pref.getString(AppConstant.keySavedPassword);
-    }, []);
-
     final savedRememberMe = useMemoized(() {
       final pref = ref.read(sharedPreferencesHelperProvider);
       return pref.getString(AppConstant.keyRememberMe) == 'true';
@@ -52,9 +47,19 @@ class LoginScreen extends HookConsumerWidget {
     final rememberMe = useState(savedRememberMe);
 
     useEffect(() {
+      // Kata sandi polos dari versi aplikasi lama dibuang di sini, supaya
+      // tidak ada kata sandi plaintext yang tertinggal di perangkat.
+      ref
+          .read(sharedPreferencesHelperProvider)
+          .remove(AppConstant.keySavedPasswordLegacy);
+
+      // Sesi tersimpan ("Ingat Saya") dicoba dipakai dulu sebelum form
+      // ditampilkan: token sesi divalidasi ke server, jadi pengguna tidak
+      // perlu mengetik kata sandi lagi.
+      ref.read(loginControllerProvider.notifier).restoreSession();
+
       if (savedRememberMe == true) {
         if (savedPhone != null) phoneNumberController.text = savedPhone;
-        if (savedPassword != null) passwordController.text = savedPassword;
       } else if (FlavorConfig.isLocal) {
         if (LocalEnv.testPhone.isNotEmpty) {
           phoneNumberController.text = LocalEnv.testPhone;
