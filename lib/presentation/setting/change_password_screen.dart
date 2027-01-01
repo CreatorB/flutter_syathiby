@@ -10,6 +10,20 @@ import 'package:syathiby/utils/extension/ui.dart';
 
 import 'account_controller.dart';
 
+String? validasiPasswordWajibIsi(String? nilai, {required String pesan}) {
+  return FormBuilderValidators.required<String>(errorText: pesan)(nilai);
+}
+
+String? validasiKonfirmasiPassword(String? nilai, String passwordBaru) {
+  if (nilai == null || nilai.trim().isEmpty) {
+    return 'Konfirmasi password wajib diisi';
+  }
+  if (nilai.trim() != passwordBaru.trim()) {
+    return 'Konfirmasi password tidak sama dengan password baru';
+  }
+  return null;
+}
+
 class ChangePasswordScreen extends HookConsumerWidget {
   const ChangePasswordScreen({super.key});
 
@@ -87,11 +101,9 @@ class ChangePasswordScreen extends HookConsumerWidget {
                         ),
                       ),
                     ),
-                    validator: FormBuilderValidators.compose(
-                      [
-                        FormBuilderValidators.min(6),
-                        FormBuilderValidators.required(),
-                      ],
+                    validator: (nilai) => validasiPasswordWajibIsi(
+                      nilai,
+                      pesan: 'Password lama wajib diisi',
                     ),
                   ),
                   const Gap(16),
@@ -117,11 +129,9 @@ class ChangePasswordScreen extends HookConsumerWidget {
                         ),
                       ),
                     ),
-                    validator: FormBuilderValidators.compose(
-                      [
-                        FormBuilderValidators.min(6),
-                        FormBuilderValidators.required(),
-                      ],
+                    validator: (nilai) => validasiPasswordWajibIsi(
+                      nilai,
+                      pesan: 'Password baru wajib diisi',
                     ),
                   ),
                   const Gap(16),
@@ -148,11 +158,9 @@ class ChangePasswordScreen extends HookConsumerWidget {
                         ),
                       ),
                     ),
-                    validator: FormBuilderValidators.compose(
-                      [
-                        FormBuilderValidators.min(6),
-                        FormBuilderValidators.required(),
-                      ],
+                    validator: (nilai) => validasiKonfirmasiPassword(
+                      nilai,
+                      newPassword.text,
                     ),
                   ),
                   const Gap(24),
