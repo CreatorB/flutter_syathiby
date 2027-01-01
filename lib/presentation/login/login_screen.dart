@@ -15,6 +15,12 @@ import 'package:syathiby/utils/extension/ui.dart';
 
 import 'login_controller.dart';
 
+String? validasiPasswordLogin(String? nilai) {
+  return FormBuilderValidators.required<String>(
+    errorText: 'Password wajib diisi',
+  )(nilai);
+}
+
 class LoginScreen extends HookConsumerWidget {
   const LoginScreen({super.key});
 
@@ -140,12 +146,7 @@ class LoginScreen extends HookConsumerWidget {
                         ),
                       ),
                     ),
-                    validator: FormBuilderValidators.compose(
-                      [
-                        FormBuilderValidators.required(),
-                        FormBuilderValidators.minLength(6),
-                      ],
-                    ),
+                    validator: validasiPasswordLogin,
                   ),
                   const Gap(12),
                   Row(
