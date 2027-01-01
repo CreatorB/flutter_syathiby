@@ -1506,10 +1506,10 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: "7ec247cb9f2ef28dc2efe4e092d435b5042915d2"
+      resolved-ref: "3339d6caf729ecc3cd98c78587ad6aed2562f679"
       url: "https://github.com/CreatorB/muslim-core.git"
     source: git
-    version: "0.3.0"
+    version: "0.3.1"
   nested:
     dependency: transitive
     description:
